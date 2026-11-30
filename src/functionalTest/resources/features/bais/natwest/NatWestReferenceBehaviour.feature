@@ -2,7 +2,7 @@
 @JIRA-LABEL:file-handler-service @JIRA-EPIC:PO-3497
 Feature: Observe NatWest account and APR reference behaviour before business-rule confirmation
 
-  @NatWestMissingCheckDigit
+  @NatWestMissingCheckDigit @JIRA-TEST-KEY:PO-12040
   Scenario: 01 - A payment reference without a check digit remains unchanged during preprocessing
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -27,7 +27,7 @@ Feature: Observe NatWest account and APR reference behaviour before business-rul
       | 99              | 1100          | 80000921              | 80000921                 | 03/01/2026       | false  | true             |
     And the complete transformed NatWest JSON has payment type "CASH", record count 1 and total amount 1100
 
-  @NatWestMalformedAccountReferences
+  @NatWestMalformedAccountReferences @JIRA-TEST-KEY:PO-12041
   Scenario: 02 - Nonstandard account-reference formats remain in the transformed payments
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -65,7 +65,7 @@ Feature: Observe NatWest account and APR reference behaviour before business-rul
       | 99              | 800           | 770009222A            | 770009222A               | 11/01/2026       | false  | true             |
     And the complete transformed NatWest JSON has payment type "CASH", record count 8 and total amount 3600
 
-  @NatWestUnmatchedAPR
+  @NatWestUnmatchedAPR @JIRA-TEST-KEY:PO-12042
   Scenario: 03 - An APR-like reference with no matching relationship remains unchanged
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -87,7 +87,7 @@ Feature: Observe NatWest account and APR reference behaviour before business-rul
       | 99              | 1200          | APR-NO-MATCH-23       | APR-NO-MATCH-23          | 12/01/2026       | false  | true             |
     And the complete transformed NatWest JSON has payment type "CASH", record count 1 and total amount 1200
 
-  @NatWestAPRTextFormat
+  @NatWestAPRTextFormat @JIRA-TEST-KEY:PO-12043
   Scenario: 04 - An APR containing punctuation resolves when an exact relationship exists
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -108,7 +108,7 @@ Feature: Observe NatWest account and APR reference behaviour before business-rul
       | 99              | 1300          | APR?QA-24             | 3028124                  | 13/01/2026       | false  | true             |
     And the complete transformed NatWest JSON has payment type "CASH", record count 1 and total amount 1300
 
-  @NatWestStoredCaseReference
+  @NatWestStoredCaseReference @JIRA-TEST-KEY:PO-12044
   Scenario: 05 - A stored case reference is not translated during Fines preprocessing
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -136,7 +136,7 @@ Feature: Observe NatWest account and APR reference behaviour before business-rul
       | 99              | 1400          | LIBRA-QA-25           | LIBRA-QA-25              | 14/01/2026       | false  | true             |
     And the complete transformed NatWest JSON has payment type "CASH", record count 1 and total amount 1400
 
-  @NatWestCarsEmpty
+  @NatWestCarsEmpty @JIRA-TEST-KEY:PO-12045
   Scenario: 06 - A CARS file with no transactions records an empty-file result
     Given a unique NatWest CARS file contains no transactions
     When I am testing as the "opal-test@dev.platform.hmcts.net" user
@@ -146,7 +146,7 @@ Feature: Observe NatWest account and APR reference behaviour before business-rul
       | sourceStatus            | sourceDomain | errorContains | sourceBlobPreserved | sourceJsonCreated | inputFileRemainsOnBais |
       | SUCCESS_NO_TRANSACTIONS | null         |               | true                | false             | false                  |
 
-  @NatWestUnknownCaseReference
+  @NatWestUnknownCaseReference @JIRA-TEST-KEY:PO-12046
   Scenario: 07 - A case-like reference with no matching account remains unchanged during preprocessing
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
