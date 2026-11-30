@@ -1,7 +1,7 @@
 @Opal @PO-6427 @JIRA-LABEL:file-handler-service @JIRA-EPIC:PO-3497 @BaisFileFixture
 Feature: Barclaycard file ingestion
 
-  @JIRA-LABEL:file-handler-service @JIRA-EPIC:PO-3497 @JIRA-STORY:PO-7244
+  @JIRA-LABEL:file-handler-service @JIRA-EPIC:PO-3497 @JIRA-STORY:PO-7244 @JIRA-TEST-KEY:PO-11982
   Scenario: A valid Barclaycard file with mixed transaction codes is ingested
     Given the configured "Barclaycard" file is available on bais
     When I am testing as the "opal-test@dev.platform.hmcts.net" user
@@ -22,6 +22,7 @@ Feature: Barclaycard file ingestion
       | 1500 |
       | 500 |
 
+  @JIRA-TEST-KEY:PO-11983
   Scenario: A duplicate Barclaycard file is detected
     Given the configured "Barclaycard" file has already been processed
     When the configured "Barclaycard" file is placed on bais
@@ -32,6 +33,7 @@ Feature: Barclaycard file ingestion
     And the configured "Barclaycard" file no longer exists on bais
     And Fines preprocessing reuses the original result for the stored "Barclaycard" file
 
+  @JIRA-TEST-KEY:PO-11984
   Scenario: An unsupported Barclaycard file is ignored
     Given the configured "Barclaycard" file has an unsupported file on bais
     When I am testing as the "opal-test@dev.platform.hmcts.net" user
@@ -40,6 +42,7 @@ Feature: Barclaycard file ingestion
     And no "BARCLAYCARD" interface file is stored for the unsupported file
     And the unsupported "Barclaycard" file remains on bais
 
+  @JIRA-TEST-KEY:PO-11985
   Scenario: Malformed Barclaycard content is recorded as failed with its source blob
     Given the configured "Barclaycard" file has invalid content on bais
     When I am testing as the "opal-test@dev.platform.hmcts.net" user
