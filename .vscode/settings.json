@@ -1,0 +1,16 @@
+{
+    "java.compile.nullAnalysis.mode": "disabled",
+    "cucumber.features": [
+        "src/functionalTest/resources/features/**/*.feature"
+    ],
+    "cucumber.glue": [
+        "src/functionalTest/java/uk/gov/hmcts/opal/filehandler/steps/*.java",
+        "src/functionalTest/java/uk/gov/hmcts/opal/filehandler/steps/**/*.java"
+    ],
+    "cucumberautocomplete.syncfeatures": "src/functionalTest/resources/features/**/*.feature",
+    "cucumberautocomplete.steps": [
+        "src/functionalTest/java/uk/gov/hmcts/opal/filehandler/steps/*.java",
+        "src/functionalTest/java/uk/gov/hmcts/opal/filehandler/steps/**/*.java"
+    ],
+    "java.configuration.updateBuildConfiguration": "automatic"
+}

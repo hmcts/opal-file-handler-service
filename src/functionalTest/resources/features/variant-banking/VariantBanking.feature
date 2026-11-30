@@ -1,7 +1,7 @@
 @Opal @VariantBanking @PO-8744 @JIRA-STORY:PO-8744 @JIRA-EPIC:PO-3952 @JIRA-LABEL:file-handler-service
 Feature: Variant Banking file upload, extraction and Fines preprocessing
 
-  @VariantBankingMixed
+  @VariantBankingMixed @JIRA-TEST-KEY:PO-12096
   Scenario: Mixed cash payments for business unit 065 retain their order and translate code 93
     Given the following cash payments are written to a unique Variant Banking file for business unit "065":
       | code | amountPence | originSort | originAccount | originatorName | accountReference | dateEntryApplied |
@@ -19,6 +19,7 @@ Feature: Variant Banking file upload, extraction and Fines preprocessing
       | 99              | 300           | VB-MIXED-03              | 28/11/2026       | false  | true             |
     And the complete transformed Variant Banking JSON has payment type "CASH", record count 3 and total amount 2000
 
+  @JIRA-TEST-KEY:PO-12097
   Scenario: The filename selects London business unit 065 with the configured Fines bank mapping
     Given the following cash payments are written to a unique Variant Banking file for business unit "065":
       | code | amountPence | originSort | originAccount | originatorName | accountReference | dateEntryApplied |
@@ -32,7 +33,7 @@ Feature: Variant Banking file upload, extraction and Fines preprocessing
       | 99              | 750           | VB-LONDON-01             | 04/03/2026       | false  | true             |
     And the complete transformed Variant Banking JSON has payment type "CASH", record count 1 and total amount 750
 
-  @VariantBankingDuplicate
+  @VariantBankingDuplicate @JIRA-TEST-KEY:PO-12098
   Scenario: Re-uploading a successfully processed Variant Banking file is recorded as a duplicate
     Given the following cash payments are written to a unique Variant Banking file for business unit "065":
       | code | amountPence | originSort | originAccount | originatorName | accountReference | dateEntryApplied |
@@ -48,6 +49,7 @@ Feature: Variant Banking file upload, extraction and Fines preprocessing
     When the same Variant Banking file is uploaded again through the Add Interface Files API
     Then the duplicate Variant Banking upload reuses the original file and preprocessing result
 
+  @JIRA-TEST-KEY:PO-12099
   Scenario: An unsupported numeric transaction code remains extracted but is excluded from Fines payments
     Given the following cash payments are written to a unique Variant Banking file for business unit "065":
       | code | amountPence | originSort | originAccount | originatorName | accountReference | dateEntryApplied | expectedInTransformedJson |
@@ -74,9 +76,19 @@ Feature: Variant Banking file upload, extraction and Fines preprocessing
     And the Variant Banking file is uploaded through the Add Interface Files API
     Then the Variant Banking upload is rejected without persisted interface files
 
+    @JIRA-TEST-KEY:PO-12100
     Examples:
       | businessUnitId | condition                 |
       | 065            | an invalid filename       |
+    @JIRA-TEST-KEY:PO-12101
+    Examples:
+      | businessUnitId | condition                 |
       | 999            | an unmapped business unit |
+    @JIRA-TEST-KEY:PO-12102
+    Examples:
+      | businessUnitId | condition                 |
       | 065            | missing headers           |
+    @JIRA-TEST-KEY:PO-12103
+    Examples:
+      | businessUnitId | condition                 |
       | 065            | a blank payment reference |

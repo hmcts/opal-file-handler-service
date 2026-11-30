@@ -2,7 +2,7 @@
 @JIRA-LABEL:file-handler-service @JIRA-EPIC:PO-3497
 Feature: NatWest CARS ingestion and account reference translation
 
-  @JIRA-STORY:PO-6392 @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461
+  @JIRA-STORY:PO-6392 @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461 @JIRA-TEST-KEY:PO-12011
   Scenario: 01 - NatWest cash payments with mixed transaction codes resolve known APRs
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -30,7 +30,7 @@ Feature: NatWest CARS ingestion and account reference translation
       | 00              | 200           | 99141115B             | 3028002                  | 31/12/2026       | false  | true             |
     And the complete transformed NatWest JSON has payment type "CASH", record count 4 and total amount 2500
 
-  @NatWestValidAccounts @JIRA-STORY:PO-6392 @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461
+  @NatWestValidAccounts @JIRA-STORY:PO-6392 @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461 @JIRA-TEST-KEY:PO-12012
   Scenario: 02 - NatWest cash payments with mixed transaction codes retain valid account numbers
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -64,7 +64,7 @@ Feature: NatWest CARS ingestion and account reference translation
       | 00              | 200           | 80000982A             | 80000982A                | 28/02/2025       | false  | true             |
     And the complete transformed NatWest JSON has payment type "CASH", record count 4 and total amount 2500
 
-  @NatWestNonexistentAccount @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461
+  @NatWestNonexistentAccount @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461 @JIRA-TEST-KEY:PO-12013
   Scenario: 03 - NatWest cash payment for a nonexistent account retains its original reference
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -87,7 +87,7 @@ Feature: NatWest CARS ingestion and account reference translation
       | 99              | 1500          | 98743162Q             | 98743162Q                | 09/08/2026       | false  | true             |
     And the complete transformed NatWest JSON has payment type "CASH", record count 1 and total amount 1500
 
-  @NatWestValidAPR @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461
+  @NatWestValidAPR @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461 @JIRA-TEST-KEY:PO-12014
   Scenario: 04 - NatWest cash payment with a valid APR resolves to its linked defendant account
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -108,7 +108,7 @@ Feature: NatWest CARS ingestion and account reference translation
       | 99              | 1500          | NW-APR-QA-03          | 3028003                  | 21/09/2026       | false  | true             |
     And the complete transformed NatWest JSON has payment type "CASH", record count 1 and total amount 1500
 
-  @NatWestAPRBusinessUnit @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461
+  @NatWestAPRBusinessUnit @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461 @JIRA-TEST-KEY:PO-12015
   Scenario: 05 - NatWest cash payment resolves a shared APR using its destination business unit
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName | destinationAccountType |
@@ -130,7 +130,7 @@ Feature: NatWest CARS ingestion and account reference translation
       | 99              | 1500          | NW-APR-QA-03          | 3027803                  | 05/11/2026       | false  | true             |
     And the complete transformed NatWest JSON has payment type "CASH", record count 1 and total amount 1500
 
-  @NatWestOriginatorNameAPR @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461
+  @NatWestOriginatorNameAPR @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461 @JIRA-TEST-KEY:PO-12016
   Scenario: 06 - NatWest cash payment resolves an APR from the originator name when its reference has no match
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -155,7 +155,7 @@ Feature: NatWest CARS ingestion and account reference translation
       | 99              | 1500          | 98743163R             | 3028006                  | 12/12/2026       | false  | true             |
     And the complete transformed NatWest JSON has payment type "CASH", record count 1 and total amount 1500
 
-  @NatWestConsolidatedAccounts @NatWestConsolidatedApr @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461
+  @NatWestConsolidatedAccounts @NatWestConsolidatedApr @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461 @JIRA-TEST-KEY:PO-12017
   Scenario: 07 - A former child account number resolves to the consolidated master
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -179,7 +179,7 @@ Feature: NatWest CARS ingestion and account reference translation
       | 99              | 1500          | 80001942A             | 3028141                  | 16/11/2026       | false  | true             |
     And the complete transformed NatWest JSON has payment type "CASH", record count 1 and total amount 1500
 
-  @NatWestConsolidatedAprAlias @NatWestConsolidatedAccounts @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461
+  @NatWestConsolidatedAprAlias @NatWestConsolidatedAccounts @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461 @JIRA-TEST-KEY:PO-12018
   Scenario: 07b - An alternate consolidated payment reference resolves to the master
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -203,7 +203,7 @@ Feature: NatWest CARS ingestion and account reference translation
       | 99              | 1500          | NW-CHILD-41           | 3028141                  | 17/11/2026       | false  | true             |
     And the complete transformed NatWest JSON has payment type "CASH", record count 1 and total amount 1500
 
-  @NatWestZeroPayment @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461
+  @NatWestZeroPayment @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461 @JIRA-TEST-KEY:PO-12019
   Scenario: 08 - NatWest zero-value payment is retained and its APR resolves during preprocessing
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -248,12 +248,16 @@ Feature: NatWest CARS ingestion and account reference translation
       | 99              | 99999999999   | <aprReference>        | <defendantAccountId>     | <paymentDate>    | false  | true             |
     And the complete transformed NatWest JSON has payment type "CASH", record count 1 and total amount 99999999999
 
+    @JIRA-TEST-KEY:PO-12020
     Examples:
       | balanceSize | outstandingBalancePence | aprReference | defendantAccountId | accountNumber | paymentDate |
       | large       | 100000000000            | NW-LARGE-09A | 3028031            | 80000961A     | 14/05/2026  |
+    @JIRA-TEST-KEY:PO-12021
+    Examples:
+      | balanceSize | outstandingBalancePence | aprReference | defendantAccountId | accountNumber | paymentDate |
       | small       | 10000                   | NW-LARGE-09B | 3028032            | 80000962A     | 23/10/2026  |
 
-  @NatWestReferenceFormatting @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461
+  @NatWestReferenceFormatting @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461 @JIRA-TEST-KEY:PO-12022
   Scenario: 10 - NatWest extracts valid account numbers from prefixes and suffixes and trims surrounding spaces
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -287,7 +291,7 @@ Feature: NatWest CARS ingestion and account reference translation
       | 99              | 400           | 80000951A             | 80000951A                | 29/02/2024       | false  | true             |
     And the complete transformed NatWest JSON has payment type "CASH", record count 4 and total amount 1000
 
-  @NatWestChequeOnly @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461
+  @NatWestChequeOnly @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461 @JIRA-TEST-KEY:PO-12023
   Scenario: 11 - NatWest cheque-only payments retain code 11 and bypass APR translation
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -310,7 +314,7 @@ Feature: NatWest CARS ingestion and account reference translation
       | 11              | 500           | NW-CHEQUE-11          | NW-CHEQUE-11             | 17/09/2026       | true   | false            |
     And the complete transformed NatWest JSON has payment type "CHEQUE", record count 2 and total amount 2000
 
-  @NatWestMixedCheque @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461
+  @NatWestMixedCheque @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461 @JIRA-TEST-KEY:PO-12024
   Scenario: 12 - NatWest file beginning with code 11 remains CHEQUE while its code 99 payment resolves an APR
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -333,7 +337,7 @@ Feature: NatWest CARS ingestion and account reference translation
       | 99              | 500           | NW-MIXED-12           | 3028052                  | 19/10/2026       | false  | true             |
     And the complete transformed NatWest JSON has payment type "CHEQUE", record count 2 and total amount 2000
 
-  @NatWestChequeTotals @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461
+  @NatWestChequeTotals @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461 @JIRA-TEST-KEY:PO-12025
   Scenario: 13 - NatWest cheque extraction excludes code 44 totals rows from JSON and payment totals
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -352,7 +356,7 @@ Feature: NatWest CARS ingestion and account reference translation
       | 11              | 1500          | CHQ-13-REF            | CHQ-13-REF               | 18/08/2026       | true   | false            |
     And the complete transformed NatWest JSON has payment type "CHEQUE", record count 1 and total amount 1500
 
-  @NatWestInvalidCode @JIRA-STORY:PO-7244
+  @NatWestInvalidCode @JIRA-STORY:PO-7244 @JIRA-TEST-KEY:PO-12026
   Scenario: 14 - A NatWest CARS file with a nonnumeric transaction code is rejected
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -367,7 +371,7 @@ Feature: NatWest CARS ingestion and account reference translation
       | sourceStatus | sourceDomain | errorContains                                                       | sourceBlobPreserved | sourceJsonCreated | inputFileRemainsOnBais |
       | FAILED       | null         | BACS Standard 18 transaction code at index 15 to 17 must be numeric | true                | false             | true                   |
 
-  @NatWestMissingReference @JIRA-STORY:PO-7244
+  @NatWestMissingReference @JIRA-STORY:PO-7244 @JIRA-TEST-KEY:PO-12027
   Scenario: 15 - A NatWest CARS file with no originator account reference is rejected
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -382,7 +386,7 @@ Feature: NatWest CARS ingestion and account reference translation
       | sourceStatus | sourceDomain | errorContains                                                               | sourceBlobPreserved | sourceJsonCreated | inputFileRemainsOnBais |
       | FAILED       | null         | BACS Standard 18 originator account reference is required at index 64 to 82 | true                | false             | true                   |
 
-  @NatWestUnmappedBank @JIRA-STORY:PO-7244
+  @NatWestUnmappedBank @JIRA-STORY:PO-7244 @JIRA-TEST-KEY:PO-12028
   Scenario: 16 - A NatWest CARS file with an unmapped destination bank account is rejected
     Given the following destination bank account is unmapped:
       | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -397,7 +401,7 @@ Feature: NatWest CARS ingestion and account reference translation
       | sourceStatus | sourceDomain | errorContains                                                                                         | sourceBlobPreserved | sourceJsonCreated | inputFileRemainsOnBais |
       | FAILED       | null         | Business unit bank account with sort code '111111' and account number '22222222' could not be located | true                | false             | true                   |
 
-  @NatWestDuplicatePreprocessing @JIRA-STORY:PO-7244
+  @NatWestDuplicatePreprocessing @JIRA-STORY:PO-7244 @JIRA-TEST-KEY:PO-12029
   Scenario: 17 - Duplicate NatWest ingestion reuses the original Fines preprocessing result
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -417,7 +421,7 @@ Feature: NatWest CARS ingestion and account reference translation
       | sourceStatus | sourceBlobReused | sourceJsonCount | finesPreprocessingCount | inputFileRemainsOnBais |
       | DUPLICATE    | true             | 1               | 1                       | false                  |
 
-  @NatWestUnsupportedName @JIRA-STORY:PO-7244
+  @NatWestUnsupportedName @JIRA-STORY:PO-7244 @JIRA-TEST-KEY:PO-12030
   Scenario: 18 - NatWest ignores a CARS file with an unsupported filename
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -433,7 +437,7 @@ Feature: NatWest CARS ingestion and account reference translation
       | interfaceFileCount | inputFileRemainsOnBais |
       | 0                  | true                   |
 
-  @NatWestMalformedContent @JIRA-STORY:PO-7244
+  @NatWestMalformedContent @JIRA-STORY:PO-7244 @JIRA-TEST-KEY:PO-12031
   Scenario: 19 - A NatWest CARS file missing a required BACS header is rejected
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -451,7 +455,7 @@ Feature: NatWest CARS ingestion and account reference translation
       | sourceStatus | sourceDomain | errorContains                                              | sourceBlobPreserved | sourceJsonCreated | inputFileRemainsOnBais |
       | FAILED       | null         | BACS Standard 18 file did not contain the expected headers | true                | false             | true                   |
 
-  @NatWestMixedValidInvalidCodes @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461
+  @NatWestMixedValidInvalidCodes @JIRA-STORY:PO-6460 @JIRA-STORY:PO-6461 @JIRA-TEST-KEY:PO-12032
   Scenario: 20 - A NatWest CARS file with eight valid and two unsupported numeric codes retains eight payments
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
