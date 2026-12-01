@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema targetNamespace="http://www.dca.gov.uk/xmlschemas/libra"
+            xmlns="http://www.dca.gov.uk/xmlschemas/libra"
+            xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+            elementFormDefault="qualified" version="0.3c" id="DCA-Libra-FixedPenaltyProxySchema">
+	<xsd:annotation>
+		<xsd:documentation>
+			Local RegistrationMessage definition based on the VPFPO version 0.3c example.
+			Individual fields are optional and may appear in any order because the example
+			does not establish required fields or ordering rules.
+			The accompanying appinfo records the original proxy schema's provenance.
+		</xsd:documentation>
+		<xsd:appinfo xmlns:gms="http://www.govtalk.gov.uk/CM/gms">
+			<Metadata xmlns="http://www.govtalk.gov.uk/CM/gms-xs">
+				<Accessibility>Individuals will have no access to this resource; it just defines data transfer between end systems</Accessibility>
+				<Coverage.spatial>The magistrates' courts of England and Wales, and their Interchange Partner for a particular interface</Coverage.spatial>
+				<Creator>The Libra Project</Creator>
+				<Date>
+					<Version>2004-05-18</Version>
+				</Date>
+				<Description>This resource is one of the schema documents comprising a particular version of the Interface XML Schema. It appears in the Interface XML Schema Configuration Set. Parties to the interface can load/reload a particular version of the Interface XML Schema Configuration Set to the location of their choice, for core assessment by schema validation software. By this mechanism, configuration management of the Interface XML Schema is attained</Description>
+				<Identifier>DCA-Libra-FixedPenaltyProxySchema-v0-3c</Identifier>
+				<Language>Eng</Language>
+				<Publisher>Department for Constitutional Affairs, Clive House, 70 Petty France, London SW1H 9HD</Publisher>
+				<Rights> Unclassified 
+  					<Copyright>Crown copyright 2004</Copyright>
+				</Rights>
+				<Source>Libra/Interfaces/00033 Interface Specification document - Version 3.0 dated 16th December 2003</Source>
+				<Status>Draft - Version 0.3c based on previous versions refined by external review</Status>
+				<Subject>Low level proxy schema to link to two OeE schemas sharing the same target namespace; it simply references them and is itself imported to the Libra standard business application interface: Court ~ Fixed Penalty Office
+					<Category>Government department</Category>
+				</Subject>
+				<Title>Magistrates' court ~ Fixed Penalty Office interface; in-house defined architectural schema link to OeE /people/AddressAndPersonalDetails definitions</Title>
+				<Type>XML Schema</Type>
+			</Metadata>
+		</xsd:appinfo>
+	</xsd:annotation>
+
+	<xsd:element name="RegistrationMessage">
+		<xsd:complexType>
+			<xsd:sequence>
+				<xsd:element name="Registration" type="Registration" minOccurs="0" maxOccurs="unbounded"/>
+			</xsd:sequence>
+			<xsd:attribute name="Flow" type="xsd:string"/>
+			<xsd:attribute name="Interface" type="xsd:string"/>
+			<xsd:attribute name="SchemaVersion" type="xsd:string"/>
+		</xsd:complexType>
+	</xsd:element>
+
+	<xsd:complexType name="Registration">
+		<xsd:all>
+			<xsd:element name="CTOCode" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="PSACode" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="TicketNumber" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="OffenceCode" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="Endorsable" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="AuthorityForRegistration" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="OffenceDateStartDate" type="xsd:date" minOccurs="0"/>
+			<xsd:element name="OffenceTimeStartTime" type="xsd:time" minOccurs="0"/>
+			<xsd:element name="LocationOfOffence" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="VehicleRegistrationMark" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="NTOdateNTHdate" type="xsd:date" minOccurs="0"/>
+			<xsd:element name="AmountForRegistration" type="xsd:decimal" minOccurs="0"/>
+			<xsd:element name="VictimSurcharge" type="xsd:decimal" minOccurs="0"/>
+			<xsd:element name="PersonName" type="PersonName" minOccurs="0"/>
+			<xsd:element name="UnstructuredAddress" type="UnstructuredAddress" minOccurs="0"/>
+			<xsd:element name="Birthdate" type="xsd:date" minOccurs="0"/>
+			<xsd:element name="Gender" type="xsd:string" minOccurs="0"/>
+		</xsd:all>
+	</xsd:complexType>
+
+	<xsd:complexType name="PersonName">
+		<xsd:all>
+			<xsd:element name="PersonTitle" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="PersonGivenName1" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="PersonFamilyName" type="xsd:string" minOccurs="0"/>
+		</xsd:all>
+	</xsd:complexType>
+
+	<xsd:complexType name="UnstructuredAddress">
+		<xsd:all>
+			<xsd:element name="AddressLine1" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="AddressLine2" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="PostCode" type="xsd:string" minOccurs="0"/>
+		</xsd:all>
+	</xsd:complexType>
+</xsd:schema>

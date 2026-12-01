@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:core="http://govtalk.gov.uk"
+  xmlns="http://www.govtalk.gov.uk/people/AddressAndPersonalDetails"
+  xmlns:bs7666="http://www.govtalk.gov.uk/people/bs7666"
+  targetNamespace="http://www.govtalk.gov.uk/people/AddressAndPersonalDetails"
+  elementFormDefault="qualified" attributeFormDefault="unqualified" version="1.3" id="AddressTypes">
+  <xsd:import namespace="http://govtalk.gov.uk" schemaLocation="CommonSimpleTypes-v1-3.xsd"/>
+  <xsd:import namespace="http://www.govtalk.gov.uk/people/bs7666"
+    schemaLocation="BS7666-v1-3.xsd"/>   <!-- UK Postal Address Structure (2 to 5 lines + optional PostCode) -->
+  <xsd:complexType name="UKPostalAddressStructure">
+    <xsd:sequence>
+      <xsd:element name="Line" type="AddressLineType" minOccurs="2" maxOccurs="5"/>
+      <xsd:element name="PostCode" type="bs7666:PostCodeType" minOccurs="0"/>
+    </xsd:sequence>
+  </xsd:complexType>   <!-- Flexible UK Address Structure (Either BS7666 or 5-Line Format) -->
+  <xsd:complexType name="UKAddressStructure">
+    <xsd:sequence>
+      <xsd:choice>
+        <xsd:element name="BS7666Address" type="bs7666:BSaddressStructure"/>
+        <xsd:sequence>
+          <xsd:element name="A_5LineAddress" type="UKPostalAddressStructure"/>
+          <xsd:element name="UniquePropertyReferenceNumber" type="bs7666:UPRNtype" minOccurs="0"/>
+        </xsd:sequence>
+      </xsd:choice>
+      <xsd:element name="SortCode" type="MailSortCodeType" minOccurs="0"/>
+      <xsd:element name="WalkSort" type="WalkSortCodeType" minOccurs="0"/>
+    </xsd:sequence>
+  </xsd:complexType>   <!-- International Address Structure -->
+  <xsd:complexType name="InternationalAddressStructure">
+    <xsd:sequence>
+      <xsd:element name="IntAddressLine" type="AddressLineType" minOccurs="2" maxOccurs="5"/>
+      <xsd:choice>
+        <xsd:element name="Country" type="AddressLineType"/>
+        <xsd:sequence>
+          <xsd:element name="IntPostCode" type="InternationalPostCodeType"/>
+          <xsd:element name="Country" type="AddressLineType" minOccurs="0"/>
+        </xsd:sequence>
+      </xsd:choice>
+    </xsd:sequence>
+  </xsd:complexType>   <!-- Address Line & Postcode Simple Types -->
+  <xsd:simpleType name="AddressLineType">
+    <xsd:restriction base="core:RestrictedStringType">
+      <xsd:minLength value="1"/>
+      <xsd:maxLength value="35"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+  <xsd:simpleType name="InternationalPostCodeType">
+    <xsd:restriction base="core:RestrictedStringType">
+      <xsd:minLength value="1"/>
+      <xsd:maxLength value="35"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+  <xsd:simpleType name="MailSortCodeType">
+    <xsd:restriction base="xsd:string">
+      <xsd:pattern value="[0-9]{5}"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+  <xsd:simpleType name="WalkSortCodeType">
+    <xsd:restriction base="xsd:string">
+      <xsd:pattern value="[0-9]{8}"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+</xsd:schema>
