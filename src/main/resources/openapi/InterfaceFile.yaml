@@ -195,6 +195,11 @@ paths:
           schema:
             type: string
             format: date-time
+        - in: query
+          name: interface_file_viewable
+          description: Show only desirable interface files
+          schema:
+            type: boolean
       responses:
         '200':
           description: OK
