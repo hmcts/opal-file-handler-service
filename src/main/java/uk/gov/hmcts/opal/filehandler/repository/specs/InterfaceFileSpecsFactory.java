@@ -5,6 +5,7 @@ import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -59,6 +60,9 @@ public class InterfaceFileSpecsFactory {
                 var domain = root.get(InterfaceFileEntity_.opalDomain);
                 return builder.or(domain.in(userPermittedDomains), builder.isNull(domain));
             });
+        }
+        if (searchDto.getInterfaceFileViewable() != null) {
+            specs.add(isViewableInterfaceFile(searchDto.getInterfaceFileViewable()));
         }
 
         return Specification.allOf(specs);
@@ -158,6 +162,23 @@ public class InterfaceFileSpecsFactory {
             Expression<Short> valueExp = builder.literal(businessUnitId);
             Expression<Integer> funcExp = builder.function("array_position", Integer.class, pathExp, valueExp);
             return builder.notEqual(funcExp, 0);
+        };
+    }
+
+    private static Specification<InterfaceFileEntity> isViewableInterfaceFile(boolean viewableInterfaceFile) {
+        List<Interface> sources = Arrays.stream(Interface.values())
+            .filter(source -> source.isInterfaceFileViewable() == viewableInterfaceFile)
+            .toList();
+
+        Set<Status> statuses = Set.of(Status.FAILED_SUPERSEDED, Status.DUPLICATE, Status.SUPERSEDED);
+
+        return (root, query, builder) -> {
+            var source = root.get(InterfaceFileEntity_.source).in(sources);
+            var status = root.get(InterfaceFileEntity_.status).in(statuses);
+
+            return viewableInterfaceFile
+                ? builder.and(source, status.not())
+                : builder.or(source, status);
         };
     }
 }
