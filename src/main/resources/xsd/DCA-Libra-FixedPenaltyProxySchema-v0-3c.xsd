@@ -55,24 +55,38 @@
 			<xsd:element name="OffenceCode" type="xsd:string" minOccurs="0"/>
 			<xsd:element name="Endorsable" type="xsd:string" minOccurs="0"/>
 			<xsd:element name="AuthorityForRegistration" type="xsd:string" minOccurs="0"/>
-			<xsd:element name="OffenceDateStartDate" type="xsd:date" minOccurs="0"/>
+			<xsd:element name="OffenceDateStartDate" type="OffenceDateText" minOccurs="0"/>
 			<xsd:element name="OffenceTimeStartTime" type="xsd:time" minOccurs="0"/>
+			<xsd:element name="OffenceTimeEndTime" type="xsd:time" minOccurs="0"/>
 			<xsd:element name="LocationOfOffence" type="xsd:string" minOccurs="0"/>
 			<xsd:element name="VehicleRegistrationMark" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="DrivingLicenceNumber" type="xsd:string" minOccurs="0"/>
 			<xsd:element name="NTOdateNTHdate" type="xsd:date" minOccurs="0"/>
 			<xsd:element name="AmountForRegistration" type="xsd:decimal" minOccurs="0"/>
 			<xsd:element name="VictimSurcharge" type="xsd:decimal" minOccurs="0"/>
 			<xsd:element name="PersonName" type="PersonName" minOccurs="0"/>
+			<xsd:element name="OrganisationName" type="xsd:string" minOccurs="0"/>
 			<xsd:element name="UnstructuredAddress" type="UnstructuredAddress" minOccurs="0"/>
 			<xsd:element name="Birthdate" type="xsd:date" minOccurs="0"/>
 			<xsd:element name="Gender" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="FreeText" type="xsd:string" minOccurs="0"/>
 		</xsd:all>
 	</xsd:complexType>
+
+	<!-- Libra permits an unknown day or an unknown month and day, written as 00. -->
+	<xsd:simpleType name="OffenceDateText">
+		<xsd:restriction base="xsd:string">
+			<xsd:length value="10"/>
+			<xsd:pattern value="[0-9]{4}-[0-9]{2}-[0-9]{2}"/>
+		</xsd:restriction>
+	</xsd:simpleType>
 
 	<xsd:complexType name="PersonName">
 		<xsd:all>
 			<xsd:element name="PersonTitle" type="xsd:string" minOccurs="0"/>
 			<xsd:element name="PersonGivenName1" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="PersonGivenName2" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="PersonGivenName3" type="xsd:string" minOccurs="0"/>
 			<xsd:element name="PersonFamilyName" type="xsd:string" minOccurs="0"/>
 		</xsd:all>
 	</xsd:complexType>
@@ -81,6 +95,9 @@
 		<xsd:all>
 			<xsd:element name="AddressLine1" type="xsd:string" minOccurs="0"/>
 			<xsd:element name="AddressLine2" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="AddressLine3" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="AddressLine4" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="AddressLine5" type="xsd:string" minOccurs="0"/>
 			<xsd:element name="PostCode" type="xsd:string" minOccurs="0"/>
 		</xsd:all>
 	</xsd:complexType>
