@@ -177,7 +177,7 @@ public class InterfaceFileSpecsFactory {
             var status = root.get(InterfaceFileEntity_.status).in(statuses);
 
             return viewableInterfaceFile
-                ? builder.and(source, status.not())
+                ? builder.and(source, status.not(), root.get(InterfaceFileEntity_.type).notEqualTo(Type.SOURCE_JSON))
                 : builder.or(source, status);
         };
     }
