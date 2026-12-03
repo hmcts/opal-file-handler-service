@@ -126,6 +126,14 @@ bt-eckoh-report:
           alias: OPAL_SYSTEM_USER_CLIENT_ID
         - name: opal-system-user-client-secret
           alias: OPAL_SYSTEM_USER_CLIENT_SECRET
+        - name: servicebus-connection-string
+          alias: SERVICEBUS_CONNECTION_STRING
+        - name: servicebus-logging-pdpl-queue-name
+          alias: SERVICEBUS_LOGGING_PDPL_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-maintenance-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_MAINTENANCE_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-fines-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_FINES_QUEUE_NAME
   environment:
     RUN_DB_MIGRATION_ON_STARTUP: false
     OPAL_FRONTEND_URL: https://opal-frontend.{{ .Values.global.environment }}.apps.hmcts.net
@@ -181,6 +189,14 @@ caps-report:
           alias: OPAL_SYSTEM_USER_CLIENT_ID
         - name: opal-system-user-client-secret
           alias: OPAL_SYSTEM_USER_CLIENT_SECRET
+        - name: servicebus-connection-string
+          alias: SERVICEBUS_CONNECTION_STRING
+        - name: servicebus-logging-pdpl-queue-name
+          alias: SERVICEBUS_LOGGING_PDPL_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-maintenance-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_MAINTENANCE_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-fines-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_FINES_QUEUE_NAME
   environment:
     RUN_DB_MIGRATION_ON_STARTUP: false
     OPAL_FRONTEND_URL: https://opal-frontend.{{ .Values.global.environment }}.apps.hmcts.net
@@ -236,6 +252,14 @@ natwest-transfer:
           alias: OPAL_SYSTEM_USER_CLIENT_ID
         - name: opal-system-user-client-secret
           alias: OPAL_SYSTEM_USER_CLIENT_SECRET
+        - name: servicebus-connection-string
+          alias: SERVICEBUS_CONNECTION_STRING
+        - name: servicebus-logging-pdpl-queue-name
+          alias: SERVICEBUS_LOGGING_PDPL_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-maintenance-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_MAINTENANCE_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-fines-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_FINES_QUEUE_NAME
   environment:
     RUN_DB_MIGRATION_ON_STARTUP: false
     OPAL_FRONTEND_URL: https://opal-frontend.{{ .Values.global.environment }}.apps.hmcts.net
@@ -291,6 +315,14 @@ allpay-file-transfer:
           alias: OPAL_SYSTEM_USER_CLIENT_ID
         - name: opal-system-user-client-secret
           alias: OPAL_SYSTEM_USER_CLIENT_SECRET
+        - name: servicebus-connection-string
+          alias: SERVICEBUS_CONNECTION_STRING
+        - name: servicebus-logging-pdpl-queue-name
+          alias: SERVICEBUS_LOGGING_PDPL_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-maintenance-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_MAINTENANCE_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-fines-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_FINES_QUEUE_NAME
   environment:
     RUN_DB_MIGRATION_ON_STARTUP: false
     OPAL_FRONTEND_URL: https://opal-frontend.{{ .Values.global.environment }}.apps.hmcts.net
@@ -346,6 +378,14 @@ barclaycard-transfer:
           alias: OPAL_SYSTEM_USER_CLIENT_ID
         - name: opal-system-user-client-secret
           alias: OPAL_SYSTEM_USER_CLIENT_SECRET
+        - name: servicebus-connection-string
+          alias: SERVICEBUS_CONNECTION_STRING
+        - name: servicebus-logging-pdpl-queue-name
+          alias: SERVICEBUS_LOGGING_PDPL_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-maintenance-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_MAINTENANCE_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-fines-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_FINES_QUEUE_NAME
   environment:
     RUN_DB_MIGRATION_ON_STARTUP: false
     OPAL_FRONTEND_URL: https://opal-frontend.{{ .Values.global.environment }}.apps.hmcts.net
@@ -401,6 +441,14 @@ bt-eckoh-transfer:
           alias: OPAL_SYSTEM_USER_CLIENT_ID
         - name: opal-system-user-client-secret
           alias: OPAL_SYSTEM_USER_CLIENT_SECRET
+        - name: servicebus-connection-string
+          alias: SERVICEBUS_CONNECTION_STRING
+        - name: servicebus-logging-pdpl-queue-name
+          alias: SERVICEBUS_LOGGING_PDPL_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-maintenance-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_MAINTENANCE_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-fines-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_FINES_QUEUE_NAME
   environment:
     RUN_DB_MIGRATION_ON_STARTUP: false
     OPAL_FRONTEND_URL: https://opal-frontend.{{ .Values.global.environment }}.apps.hmcts.net
@@ -456,6 +504,14 @@ dwp-transfer:
           alias: OPAL_SYSTEM_USER_CLIENT_ID
         - name: opal-system-user-client-secret
           alias: OPAL_SYSTEM_USER_CLIENT_SECRET
+        - name: servicebus-connection-string
+          alias: SERVICEBUS_CONNECTION_STRING
+        - name: servicebus-logging-pdpl-queue-name
+          alias: SERVICEBUS_LOGGING_PDPL_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-maintenance-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_MAINTENANCE_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-fines-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_FINES_QUEUE_NAME
   environment:
     RUN_DB_MIGRATION_ON_STARTUP: false
     OPAL_FRONTEND_URL: https://opal-frontend.{{ .Values.global.environment }}.apps.hmcts.net
@@ -511,6 +567,14 @@ jacobs-transfer:
           alias: OPAL_SYSTEM_USER_CLIENT_ID
         - name: opal-system-user-client-secret
           alias: OPAL_SYSTEM_USER_CLIENT_SECRET
+        - name: servicebus-connection-string
+          alias: SERVICEBUS_CONNECTION_STRING
+        - name: servicebus-logging-pdpl-queue-name
+          alias: SERVICEBUS_LOGGING_PDPL_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-maintenance-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_MAINTENANCE_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-fines-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_FINES_QUEUE_NAME
   environment:
     RUN_DB_MIGRATION_ON_STARTUP: false
     OPAL_FRONTEND_URL: https://opal-frontend.{{ .Values.global.environment }}.apps.hmcts.net
@@ -566,6 +630,14 @@ cder-transfer:
           alias: OPAL_SYSTEM_USER_CLIENT_ID
         - name: opal-system-user-client-secret
           alias: OPAL_SYSTEM_USER_CLIENT_SECRET
+        - name: servicebus-connection-string
+          alias: SERVICEBUS_CONNECTION_STRING
+        - name: servicebus-logging-pdpl-queue-name
+          alias: SERVICEBUS_LOGGING_PDPL_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-maintenance-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_MAINTENANCE_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-fines-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_FINES_QUEUE_NAME
   environment:
     RUN_DB_MIGRATION_ON_STARTUP: false
     OPAL_FRONTEND_URL: https://opal-frontend.{{ .Values.global.environment }}.apps.hmcts.net
@@ -603,6 +675,10 @@ marston-transfer:
           alias: REDIS_CONNECTION_STRING
         - name: opal-file-handler-service-file-store-account-name
           alias: FILE_STORE_STORAGE_ACCOUNT_NAME
+        - name: opal-file-handler-service-file-store-blob-endpoint
+          alias: FILE_STORE_STORAGE_URL
+        - name: opal-file-handler-service-file-store-access-key
+          alias: FILE_STORE_STORAGE_KEY
         - name: bais-private-key
           alias: BAIS_SFTP_PRIVATE_KEY
         - name: bais-sftp-connection-host
@@ -617,10 +693,20 @@ marston-transfer:
           alias: OPAL_SYSTEM_USER_CLIENT_ID
         - name: opal-system-user-client-secret
           alias: OPAL_SYSTEM_USER_CLIENT_SECRET
-
-
+        - name: servicebus-connection-string
+          alias: SERVICEBUS_CONNECTION_STRING
+        - name: servicebus-logging-pdpl-queue-name
+          alias: SERVICEBUS_LOGGING_PDPL_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-maintenance-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_MAINTENANCE_QUEUE_NAME
+        - name: servicebus-banking-interfaces-preprocess-interface-file-fines-queue-name
+          alias: SERVICEBUS_INTERFACE_FILE_PREPROCESS_FINES_QUEUE_NAME
   environment:
     RUN_DB_MIGRATION_ON_STARTUP: false
     OPAL_FRONTEND_URL: https://opal-frontend.{{ .Values.global.environment }}.apps.hmcts.net
     TESTING_SUPPORT_ENDPOINTS_ENABLED: false
     FLYWAY_LOCATIONS: classpath:db/migration/ddl,classpath:db/migration/data/allEnvs
+
+# A dedicated downstream consumer is enabled only for file-handler PR tests.
+fines-preprocessing:
+  enabled: false
