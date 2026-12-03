@@ -65,10 +65,13 @@ public class AcknowledgementsQueueListenerTest {
     void onMessage_HandlesMessageGetTextException() throws JMSException {
         when(message.getText()).thenThrow(new JMSException("failed to get text"));
 
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> listener.onMessage(message));
+        JMSException e = assertThrows(
+            JMSException.class,
+            () -> listener.onMessage(message)
+        );
 
         verify(service, never()).consume(any());
-        assertThat(e).hasMessageContaining("Unable to parse Acknowledgements message payload");
+        assertThat(e).hasMessageContaining("failed to get text");
     }
 
     @Test

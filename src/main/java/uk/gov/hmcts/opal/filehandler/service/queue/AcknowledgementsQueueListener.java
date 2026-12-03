@@ -1,16 +1,19 @@
 package uk.gov.hmcts.opal.filehandler.service.queue;
 
+import static jakarta.jms.Session.CLIENT_ACKNOWLEDGE;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.jms.JMSException;
+import jakarta.jms.JMSSessionMode;
 import jakarta.jms.Message;
-import jakarta.jms.TextMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.jms.annotation.JmsListener;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
+import uk.gov.hmcts.opal.filehandler.util.QueueUtil;
 
 @Component
 @RequiredArgsConstructor
@@ -24,19 +27,17 @@ public class AcknowledgementsQueueListener {
         destination = "${opal.common.service-bus.queues.acknowledgements}",
         containerFactory = "opalFileHandlerConsumerConnectionFactory"
     )
-    public void onMessage(Message message) {
-        if (message instanceof TextMessage textMessage) {
-            AcknowledgementsQueueMessage payload = parsePayload(textMessage);
-            consumerService.consume(payload);
-        } else {
-            throw new IllegalArgumentException("Message must be of type TextMessage");
-        }
+    @JMSSessionMode(CLIENT_ACKNOWLEDGE)
+    public void onMessage(Message message) throws JMSException {
+        String messagePayload = QueueUtil.getMessageAsString(message);
+        consumerService.consume(parsePayload(messagePayload));
+        message.acknowledge();
     }
 
-    private AcknowledgementsQueueMessage parsePayload(TextMessage textMessage) {
+    private AcknowledgementsQueueMessage parsePayload(String payload) {
         try {
-            return objectMapper.readValue(textMessage.getText(), AcknowledgementsQueueMessage.class);
-        } catch (JacksonException | JsonProcessingException | JMSException ex) {
+            return objectMapper.readValue(payload, AcknowledgementsQueueMessage.class);
+        } catch (JacksonException | JsonProcessingException ex) {
             log.error("Acknowledgements queue message parse failed", ex);
             throw new IllegalArgumentException("Unable to parse Acknowledgements message payload", ex);
         }

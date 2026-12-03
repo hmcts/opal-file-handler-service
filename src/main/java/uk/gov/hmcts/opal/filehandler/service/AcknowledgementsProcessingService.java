@@ -24,7 +24,7 @@ public class AcknowledgementsProcessingService implements AcknowledgementsQueueC
                 "could not find vpfpo registration with id %s".formatted(message.registrationId())
             ));
         if (message.isSuccessful()) {
-            registration.setDefendantAccountId(message.defendant_id());
+            registration.setDefendantAccountId(message.defendant_account_id());
             registration.setRegistrationStatus(VpfpoRegistrationStatus.PUBLISHED);
         } else {
             registration.setRegistrationStatus(VpfpoRegistrationStatus.PUBLISHING_FAILED);
