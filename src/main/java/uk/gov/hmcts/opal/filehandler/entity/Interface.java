@@ -29,7 +29,8 @@ public enum Interface {
     BTECKOH_REPORT("BTEckohReportBaisFileProcessorConfig", BTEckohReportInterfaceFileProcessorService.class, true),
     CAPS_REPORT("capsReportBaisFileProcessorConfig", CapsReportInterfaceFileProcessorService.class, true),
     VARIANT_BANKING("variantBankingFileProcessorConfiguration", VariantBankingFileProcessorService.class, true),
-    OPAL(null, InterfaceFileProcessorService.class, true);
+    OPAL(null, InterfaceFileProcessorService.class, true),
+    VPFPO(null, null, false);
 
     private final String configComponentName;
     private final Class<? extends InterfaceFileProcessorService> processorServiceClass;
