@@ -6,7 +6,7 @@ Feature: Add Interface File
   Background:
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
 
-  @AC2 @JIRA-TEST-KEY:PO-12047
+  @AC2 @JIRA-TEST-KEY:PO-12047 @ExampleTag
   Scenario: E2E.01 - Upload a valid interface file to the database and blob store
     When I upload the BTEckoh interface file
     Then the response status code is 201
