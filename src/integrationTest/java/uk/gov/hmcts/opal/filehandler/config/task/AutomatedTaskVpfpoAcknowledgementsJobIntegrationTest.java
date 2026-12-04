@@ -16,7 +16,7 @@ import uk.gov.hmcts.opal.filehandler.support.AbstractIntegrationTest;
     "spring.main.web-application-type=none",
     "opal.testing-support-endpoints.enabled=false"
 })
-public class AutomatedTaskVPFPOAcknowledgementsJobIntegrationTest extends AbstractIntegrationTest {
+public class AutomatedTaskVpfpoAcknowledgementsJobIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private ApplicationContext applicationContext;
