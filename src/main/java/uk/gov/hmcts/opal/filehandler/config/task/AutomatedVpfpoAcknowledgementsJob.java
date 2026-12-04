@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 @ConditionalOnExpression(
     "'${opal.automated-task}'.equals('VPFPOAcknowledgementsJob') or ${opal.testing-support-endpoints.enabled}")
 @Slf4j
-public class AutomatedVPFPOAcknowledgementsJob implements TaskConfiguration {
+public class AutomatedVpfpoAcknowledgementsJob implements TaskConfiguration {
 
     @Override
     public void run() {
