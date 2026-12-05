@@ -36,9 +36,10 @@ public class SearchInterfaceFilesDtoMapperTest {
         short buId = 134;
         LocalDateTime fromDate = LocalDateTime.of(2026, Month.APRIL, 1, 9, 0);
         LocalDateTime toDate = LocalDateTime.of(2026, Month.MAY, 1, 0, 00);
+        Boolean interfaceFileViewable = Boolean.TRUE;
 
         SearchInterfaceFilesDto searchDto = mapper.toSearchInterfaceFilesDto(
-            source, target, notTarget, types, domain, status, notStatuses, buId, fromDate, toDate
+            source, target, notTarget, types, domain, status, notStatuses, buId, fromDate, toDate, interfaceFileViewable
         );
 
         assertAll(
@@ -53,15 +54,14 @@ public class SearchInterfaceFilesDtoMapperTest {
             () -> assertTrue(searchDto.getNotStatuses().contains(Status.FAILED)),
             () -> assertEquals(buId, searchDto.getBusinessUnitId()),
             () -> assertEquals(fromDate, searchDto.getFromDate()),
-            () -> assertEquals(toDate, searchDto.getToDate())
-        );
+            () -> assertEquals(toDate, searchDto.getToDate()),
+            () -> assertEquals(interfaceFileViewable, searchDto.getInterfaceFileViewable()));
     }
 
     @Test
     void toSearchInterfaceFilesDto_allFieldsNull() {
         SearchInterfaceFilesDto searchDto = mapper.toSearchInterfaceFilesDto(
-            null, null, null, null, null, null, null, null, null, null
-        );
+            null, null, null, null, null, null, null, null, null, null, null);
 
         assertNotNull(searchDto);
         assertAll(
@@ -74,7 +74,7 @@ public class SearchInterfaceFilesDtoMapperTest {
             () -> assertNull(searchDto.getNotStatuses()),
             () -> assertNull(searchDto.getBusinessUnitId()),
             () -> assertNull(searchDto.getFromDate()),
-            () -> assertNull(searchDto.getToDate())
-        );
+            () -> assertNull(searchDto.getToDate()),
+            () -> assertNull(searchDto.getInterfaceFileViewable()));
     }
 }
