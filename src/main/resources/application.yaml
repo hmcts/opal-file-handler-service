@@ -121,7 +121,7 @@ opal:
       queues:
         maintenance-interface-file-preprocess: ${SERVICEBUS_INTERFACE_FILE_PREPROCESS_MAINTENANCE_QUEUE_NAME:banking-interfaces-preprocess-interface-file-maintenance}
         fines-interface-file-preprocess: ${SERVICEBUS_INTERFACE_FILE_PREPROCESS_FINES_QUEUE_NAME:banking-interfaces-preprocess-interface-file-fines}
-        acknowledgements: ${ACKNOWLEDGEMENTS_QUEUE_NAME:VPFPO-acknowledgements-queue}
+        acknowledgements: ${SERVICEBUS_VPFPO_ACKNOWLEDGEMENTS_QUEUE_NAME:VPFPO-acknowledgements-queue}
     domain: file-handler
     content-digest:
       request:
@@ -227,7 +227,7 @@ opal:
 
   acknowledgements:
     service-bus:
-      queue-name: ${ACKNOWLEDGEMENTS_QUEUE_NAME:vpfpo-acknowledgements-queue}
+      queue-name: ${SERVICEBUS_VPFPO_ACKNOWLEDGEMENTS_QUEUE_NAME:VPFPO-acknowledgements-queue}
 
 logging:
   level:
