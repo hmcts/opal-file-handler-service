@@ -5,8 +5,8 @@ configurations {
 }
 
 dependencies {
-  zephyrCucumberReportProcessor 'uk.gov.hmcts:zephyr-automation:2.0.2'
-  testImplementation 'uk.gov.hmcts:zephyr-automation:2.0.2'
+  zephyrCucumberReportProcessor 'uk.gov.hmcts:zephyr-automation:2.0.3'
+  testImplementation 'uk.gov.hmcts:zephyr-automation:2.0.3'
 }
 
 tasks.register('syncFunctionalArtifactsFromExistingResults') {
