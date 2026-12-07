@@ -11,7 +11,7 @@ import uk.gov.hmcts.opal.filehandler.entity.VpfpoRegistrationEntity;
 public interface VpfpoRegistrationsRepository extends JpaRepository<VpfpoRegistrationEntity, Long> {
 
     @EntityGraph(attributePaths = "interfaceFile")
-    List<VpfpoRegistrationEntity> findAll();
+    List<VpfpoRegistrationEntity> findAllByAcknowledgedFalse();
 
     Optional<VpfpoRegistrationEntity> findByVpfpoRegistrationId(long vpfpoRegistrationId);
 }
