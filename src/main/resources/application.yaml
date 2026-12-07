@@ -121,6 +121,7 @@ opal:
       queues:
         maintenance-interface-file-preprocess: ${SERVICEBUS_INTERFACE_FILE_PREPROCESS_MAINTENANCE_QUEUE_NAME:banking-interfaces-preprocess-interface-file-maintenance}
         fines-interface-file-preprocess: ${SERVICEBUS_INTERFACE_FILE_PREPROCESS_FINES_QUEUE_NAME:banking-interfaces-preprocess-interface-file-fines}
+        acknowledgements: ${ACKNOWLEDGEMENTS_QUEUE_NAME:VPFPO-acknowledgements-queue}
     domain: file-handler
     content-digest:
       request:
@@ -140,6 +141,12 @@ opal:
       endpoint: ${FILE_STORE_STORAGE_URL:}
       account-key: ${FILE_STORE_STORAGE_KEY:}
     file-types:
+      variant-banking:
+        container-name: ${VARIANT_BANKING_AZURE_STORAGE_CONTAINER:variant-banking}
+        feature-flag: variant-banking
+        file-name-regex: ^a121_\d{6}_VB_\d{3}_\d{2}\.dat$
+        source: VARIANT_BANKING
+        target: OPAL
       caps-report:
         container-name: ${CAPS_REPORT_AZURE_STORAGE_CONTAINER:caps-report}
         feature-flag: caps-report-file-transfer-job
@@ -217,6 +224,10 @@ opal:
         host: ${BAIS_SFTP_CONNECTION_HOST:localhost}
         port: ${BAIS_SFTP_CONNECTION_PORT:2222}
         private-key: ${BAIS_SFTP_PRIVATE_KEY:}
+
+  acknowledgements:
+    service-bus:
+      queue-name: ${ACKNOWLEDGEMENTS_QUEUE_NAME:vpfpo-acknowledgements-queue}
 
 logging:
   level:

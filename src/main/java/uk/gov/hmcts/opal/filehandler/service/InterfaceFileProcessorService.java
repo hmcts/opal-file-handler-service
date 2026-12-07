@@ -7,20 +7,16 @@ import java.io.InputStream;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 import uk.gov.hmcts.opal.common.exception.DownstreamServiceUnavailableException;
-import tools.jackson.databind.ObjectMapper;
 import uk.gov.hmcts.opal.common.launchdarkly.FeatureFlags;
 import uk.gov.hmcts.opal.common.util.SecurityUtil;
-import uk.gov.hmcts.opal.filehandler.config.BaisFileProcessorConfiguration;
+import uk.gov.hmcts.opal.filehandler.config.FileProcessorConfiguration;
 import uk.gov.hmcts.opal.filehandler.entity.Domain;
 import uk.gov.hmcts.opal.filehandler.entity.Interface;
 import uk.gov.hmcts.opal.filehandler.entity.InterfaceFileEntity;
@@ -29,28 +25,33 @@ import uk.gov.hmcts.opal.filehandler.entity.Type;
 import uk.gov.hmcts.opal.filehandler.exception.BlobUploadException;
 import uk.gov.hmcts.opal.filehandler.repository.InterfaceFilesRepository;
 import uk.gov.hmcts.opal.filehandler.service.blobstore.InterfaceFileBlobStoreService;
-import uk.gov.hmcts.opal.filehandler.util.BaisSftpClient;
 import uk.gov.hmcts.opal.filehandler.util.FeatureFlagUtil;
 import uk.gov.hmcts.opal.filehandler.util.StreamUtil;
 
 @Slf4j
 @RequiredArgsConstructor
-@Component
 public class InterfaceFileProcessorService {
 
     protected final Clock clock;
     private final FeatureFlagUtil featureFlagUtil;
-    private final BaisSftpClient baisSftpClient;
     protected final InterfaceFileBlobStoreService interfaceFileBlobStoreService;
     protected final InterfaceFilesRepository interfaceFilesRepository;
     private final TransactionTemplate transactionTemplate;
     protected final ObjectMapper objectMapper;
 
+    protected final FileIngestionService<String> fileIngestionService;
+    protected final FileProcessorConfiguration config;
+
+    protected void processFile(InterfaceFileEntity fileEntity, InputStream inputStream,
+        ProcessingFailurePolicy failurePolicy) {
+        processFile(fileEntity, inputStream, getCurrentUserId(), failurePolicy);
+    }
+
     protected void processFile(
-        BaisFileProcessorConfiguration config,
         InterfaceFileEntity fileEntity,
         InputStream inputStream,
-        long creatorId
+        long creatorId,
+        ProcessingFailurePolicy failurePolicy
     ) {
         // Processors may implement their own processing logic for ingested files.
         // This method is called after the file has been successfully ingested and stored in the blob store.
@@ -60,53 +61,29 @@ public class InterfaceFileProcessorService {
         // Processors may validate their input format before it is uploaded.
     }
 
-    public void run(BaisFileProcessorConfiguration config) {
+    public void run() {
         featureFlagUtil.requireEnabledFeature(FeatureFlags.RELEASE_1C_BANKING_INTERFACES);
         featureFlagUtil.requireEnabledFeature(config.getFeatureFlag());
 
-        List<String> baisFiles = selectFilesToProcess(config);
+        List<String> baisFiles = selectFilesToProcess();
 
         for (String fileName : baisFiles) {
             try {
-                ingestFile(config, fileName, getCurrentUserId());
+                ingestFile(fileName, getCurrentUserId());
             } catch (IOException | RuntimeException e) {
                 log.error("Failed to ingest file '{}'", fileName, e);
             }
         }
     }
 
-    protected List<String> selectFilesToProcess(BaisFileProcessorConfiguration config) {
-        log.info("Selecting files to process from BAIS for user '{}' and source '{}'",
-            config.getSftpUsername(), config.getSource());
-        List<String> baisFiles = baisSftpClient.listRegularFiles(config.getSftpUsername());
-
-        if (baisFiles.isEmpty()) {
-            log.info("No files found in BAIS for user '{}' when processing source '{}'", config.getSftpUsername(),
-                config.getSource());
-            return List.of();
-        }
-
-        Map<Boolean, List<String>> filesByMatch = baisFiles.stream()
-            .collect(Collectors.partitioningBy(fileName ->
-                config.getFileNameRegex().matcher(fileName).matches()));
-
-        List<String> matchingFiles = filesByMatch.get(true);
-        List<String> ignoringFiles = filesByMatch.get(false);
-
-        if (!ignoringFiles.isEmpty()) {
-            log.error("Found {} additional files in BAIS for user '{}' that did not match the regex for source '{}' "
-                    + "and were ignored: {}",
-                ignoringFiles.size(), config.getSftpUsername(), config.getSource(), String.join(", ", ignoringFiles));
-        }
-
-        return matchingFiles;
+    protected List<String> selectFilesToProcess() {
+        return fileIngestionService.getFiles();
     }
 
-    private void ingestFile(BaisFileProcessorConfiguration config, String fileName, Long creatorId) throws IOException {
+    private void ingestFile(String fileName, Long creatorId) throws IOException {
         final byte[] downloadedBytes;
 
-        try (ByteArrayOutputStream downloadStream = new ByteArrayOutputStream()) {
-            baisSftpClient.downloadFile(config.getSftpUsername(), fileName, downloadStream);
+        try (ByteArrayOutputStream downloadStream = fileIngestionService.getFile(fileName)) {
             downloadedBytes = downloadStream.toByteArray();
         }
 
@@ -115,15 +92,16 @@ public class InterfaceFileProcessorService {
             config.getSource(),
             config.getTarget(),
             Type.SOURCE,
-            Domain.MAINTENANCE,//TODO check
+            config.getDefaultDomain(),
             config.getContainerName(),
-            creatorId
+            creatorId,
+            ProcessingFailurePolicy.RECORD_FAILURE
         );
         if (entity.getStatus().equals(Status.INGESTED)) {
-            processIngestedFile(config, entity, new ByteArrayInputStream(downloadedBytes), creatorId);
+            processIngestedFile(entity, new ByteArrayInputStream(downloadedBytes), creatorId);
         }
 
-        completeIngestion(config, fileName, entity);
+        completeIngestion(fileName, entity);
     }
 
     public InterfaceFileEntity ingestFile(
@@ -133,7 +111,8 @@ public class InterfaceFileProcessorService {
         Type type,
         Domain domain,
         String containerName,
-        Long creatorId
+        Long creatorId,
+        ProcessingFailurePolicy failurePolicy
     ) throws IOException {
         String fileChecksum = StreamUtil.calculateChecksum(new ByteArrayInputStream(sourceFileData));
         InterfaceFileEntity entity = InterfaceFileEntity.builder()
@@ -146,9 +125,9 @@ public class InterfaceFileProcessorService {
             .opalDomain(domain)
             .createdBy(creatorId)
             .build();
-        Optional<InterfaceFileEntity> duplicateOpt = interfaceFilesRepository
-            .findByTypeAndFileNameAndChecksumAndStatus(
-                type, fileName, fileChecksum, Status.SUCCESS);
+
+        Optional<InterfaceFileEntity> duplicateOpt =
+            getDuplicateFile(type, fileName, fileChecksum);
         try {
             if (duplicateOpt.isPresent()) {
                 InterfaceFileEntity duplicate = duplicateOpt.get();
@@ -164,11 +143,12 @@ public class InterfaceFileProcessorService {
                 UUID fileStoreUuid = UUID.randomUUID();
                 interfaceFileBlobStoreService.uploadBaisFile(
                     fileStoreUuid, containerName,
-                    new ByteArrayInputStream(sourceFileData), fileChecksum);
+                    new ByteArrayInputStream(sourceFileData), fileChecksum,
+                    failurePolicy);
                 entity.setFilestoreUuid(fileStoreUuid);
                 entity.setStatus(Status.INGESTED);
             }
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             String errorMessage;
             if (e instanceof BlobUploadException) {
                 errorMessage = "Blob upload failed for file '%s': %s".formatted(fileName, e.getMessage());
@@ -176,6 +156,12 @@ public class InterfaceFileProcessorService {
                 errorMessage = e.getMessage();
             }
             log.error(errorMessage, fileChecksum, e);
+            if (failurePolicy == ProcessingFailurePolicy.PROPAGATE) {
+                if (e instanceof BlobUploadException) {
+                    throw new DownstreamServiceUnavailableException(errorMessage, e);
+                }
+                throw e;
+            }
             entity.setErrors(errorJson(errorMessage));
             entity.setStatus(Status.FAILED);
 
@@ -187,6 +173,15 @@ public class InterfaceFileProcessorService {
         return saveInitialFile(entity);
     }
 
+    protected Optional<InterfaceFileEntity> getDuplicateFile(
+        Type type,
+        String fileName,
+        String fileChecksum) {
+        return interfaceFilesRepository
+            .findByTypeAndFileNameAndChecksumAndStatusIn(
+                type, fileName, fileChecksum, List.of(Status.SUCCESS, Status.SUCCESS_NO_TRANSACTIONS));
+    }
+
     private InterfaceFileEntity saveInitialFile(InterfaceFileEntity entity) {
         return transactionTemplate.execute(transactionStatus -> {
             supersedePreviousFailures(entity.getFileName(), entity.getChecksum());
@@ -195,14 +190,13 @@ public class InterfaceFileProcessorService {
     }
 
     private void processIngestedFile(
-        BaisFileProcessorConfiguration config,
         InterfaceFileEntity entity,
         InputStream inputStream,
         long creatorId
     ) {
         try {
             transactionTemplate.executeWithoutResult(transactionStatus -> {
-                processFile(config, entity, inputStream, creatorId);
+                processFile(entity, inputStream, creatorId, ProcessingFailurePolicy.RECORD_FAILURE);
             });
         } catch (RuntimeException e) {
             transactionTemplate.executeWithoutResult(transactionStatus -> {
@@ -216,16 +210,22 @@ public class InterfaceFileProcessorService {
         }
     }
 
-    private void completeIngestion(BaisFileProcessorConfiguration config, String fileName, InterfaceFileEntity entity) {
+    public void completeIngestion(String fileName, InterfaceFileEntity entity) {
+        completeIngestion(fileName, entity, true);
+    }
+
+    public void completeIngestion(String fileName, InterfaceFileEntity entity,
+        boolean deleteIngestedFileFromSourceLocation) {
         if (entity.getStatus().equals(Status.FAILED)) {
             return;
         }
 
-        boolean deleted = baisSftpClient.deleteFile(config.getSftpUsername(), fileName);
-
-        if (!deleted) {
-            log.error("Unable to delete BAIS file '{}' for interfaceFileId={}",
-                fileName, entity.getInterfaceFileId());
+        if (deleteIngestedFileFromSourceLocation) {
+            boolean deleted = fileIngestionService.deleteFile(fileName);
+            if (!deleted) {
+                log.error("Unable to delete BAIS file '{}' for interfaceFileId={}",
+                    fileName, entity.getInterfaceFileId());
+            }
         }
 
         if (entity.getStatus().equals(Status.INGESTED)) {

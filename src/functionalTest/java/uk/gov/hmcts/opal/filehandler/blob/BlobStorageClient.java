@@ -78,6 +78,11 @@ public class BlobStorageClient {
         blobClient.deleteIfExists();
     }
 
+    /** Downloads stored JSON for assertions, including newly uploaded INGESTED transformed files. */
+    public byte[] download(String blobName) {
+        return containerClient.getBlobClient(blobName).downloadContent().toBytes();
+    }
+
     /**
      * Compares stored blob content with a classpath resource.
      *

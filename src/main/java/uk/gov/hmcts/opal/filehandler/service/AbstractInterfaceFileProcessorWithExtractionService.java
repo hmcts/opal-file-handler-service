@@ -13,17 +13,19 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
-import uk.gov.hmcts.opal.filehandler.config.BaisFileProcessorConfiguration;
+import uk.gov.hmcts.common.exceptions.standard.InternalServerErrorException;
+import uk.gov.hmcts.opal.common.exception.DownstreamServiceUnavailableException;
+import uk.gov.hmcts.opal.filehandler.config.FileProcessorConfiguration;
 import uk.gov.hmcts.opal.filehandler.entity.Domain;
 import uk.gov.hmcts.opal.filehandler.entity.InterfaceFileEntity;
 import uk.gov.hmcts.opal.filehandler.entity.Status;
 import uk.gov.hmcts.opal.filehandler.entity.Type;
 import uk.gov.hmcts.opal.filehandler.exception.BlobChecksumValidationException;
+import uk.gov.hmcts.opal.filehandler.exception.BlobUploadException;
 import uk.gov.hmcts.opal.filehandler.repository.InterfaceFilesRepository;
 import uk.gov.hmcts.opal.filehandler.service.blobstore.InterfaceFileBlobStoreService;
 import uk.gov.hmcts.opal.filehandler.service.extraction.ExtractionService;
 import uk.gov.hmcts.opal.filehandler.service.extraction.model.InterfaceFileCommonDataExtract;
-import uk.gov.hmcts.opal.filehandler.util.BaisSftpClient;
 import uk.gov.hmcts.opal.filehandler.util.FeatureFlagUtil;
 import uk.gov.hmcts.opal.filehandler.util.StreamUtil;
 
@@ -39,41 +41,50 @@ public abstract class AbstractInterfaceFileProcessorWithExtractionService<T exte
     protected AbstractInterfaceFileProcessorWithExtractionService(
         Clock clock,
         FeatureFlagUtil featureFlagUtil,
-        BaisSftpClient baisSftpClient,
         InterfaceFileBlobStoreService interfaceFileBlobStoreService,
         InterfaceFilesRepository interfaceFilesRepository,
         TransactionTemplate transactionTemplate,
         ObjectMapper objectMapper,
-        ExtractionService<T> extractionService
+        ExtractionService<T> extractionService,
+        FileIngestionService<String> ingestionService,
+        FileProcessorConfiguration config
     ) {
-        super(clock, featureFlagUtil, baisSftpClient, interfaceFileBlobStoreService, interfaceFilesRepository,
-            transactionTemplate, objectMapper);
+        super(clock, featureFlagUtil, interfaceFileBlobStoreService, interfaceFilesRepository,
+            transactionTemplate, objectMapper, ingestionService, config);
         this.extractionService = extractionService;
     }
 
     @Override
-    protected List<String> selectFilesToProcess(BaisFileProcessorConfiguration config) {
+    protected List<String> selectFilesToProcess() {
         List<InterfaceFileEntity> sourceFilesToRetry = interfaceFilesRepository.findAll(
             sourceFilesWithJsonFailuresWithinRetryLimit(config.getSource(), maxRetries));
 
         for (InterfaceFileEntity sourceFile : sourceFilesToRetry) {
-            InputStream sourceStream = interfaceFileBlobStoreService.fetchInterfaceFile(
+            try (InputStream sourceStream = interfaceFileBlobStoreService.fetchInterfaceFile(
                 sourceFile.getInterfaceFileId(),
                 sourceFile.getFilestoreUuid(),
-                config.getContainerName()).toStream();
+                config.getContainerName()).toStream()) {
 
-            processFile(config, sourceFile, sourceStream, getCurrentUserId());
+                processFile(sourceFile, sourceStream, getCurrentUserId(), ProcessingFailurePolicy.RECORD_FAILURE);
+            } catch (IOException e) {
+                log.error("Failed to process source file {} with interfaceFileId {}",
+                    sourceFile.getFileName(), sourceFile.getInterfaceFileId(), e);
+                throw new InternalServerErrorException(
+                    "Internal Server Error",
+                    "Failed to process source file " + sourceFile.getFileName()
+                        + " with interfaceFileId " + sourceFile.getInterfaceFileId(), e);
+            }
         }
 
-        return super.selectFilesToProcess(config);
+        return super.selectFilesToProcess();
     }
 
     @Override
     protected void processFile(
-        BaisFileProcessorConfiguration config,
         InterfaceFileEntity sourceInterfaceFile,
         InputStream inputStream,
-        long creatorId
+        long creatorId,
+        ProcessingFailurePolicy failurePolicy
     ) {
         List<T> extracts = extractionService.extractStandardData(sourceInterfaceFile, inputStream);
 
@@ -84,11 +95,12 @@ public abstract class AbstractInterfaceFileProcessorWithExtractionService<T exte
         }
 
         for (T extract : extracts) {
-            if (preProcessExtract(config, sourceInterfaceFile, extract)) {
+            if (preProcessExtract(sourceInterfaceFile, extract)) {
                 InterfaceFileEntity sourceJson = createAndUploadSourceJson(
-                    config, sourceInterfaceFile, extract, creatorId);
+                    sourceInterfaceFile, extract, creatorId,
+                    failurePolicy);
                 if (sourceJson != null) {
-                    postProcessExtract(config, sourceJson, extract);
+                    postProcessExtract(sourceJson, extract, failurePolicy);
                 }
             }
         }
@@ -97,8 +109,9 @@ public abstract class AbstractInterfaceFileProcessorWithExtractionService<T exte
     }
 
 
-    InterfaceFileEntity createAndUploadSourceJson(BaisFileProcessorConfiguration config,
-        InterfaceFileEntity sourceInterfaceFile, T extract, long creatorId) {
+    InterfaceFileEntity createAndUploadSourceJson(
+        InterfaceFileEntity sourceInterfaceFile, T extract, long creatorId,
+        ProcessingFailurePolicy failurePolicy) {
         byte[] jsonBytes = objectMapper.writeValueAsBytes(extract);
         String checksum = calculateExtractChecksum(jsonBytes);
 
@@ -108,33 +121,29 @@ public abstract class AbstractInterfaceFileProcessorWithExtractionService<T exte
 
         supersedeFailedSourceJson(sourceInterfaceFile, extract, checksum);
 
-        InterfaceFileEntity sourceJson = createSourceJson(
-            config, sourceInterfaceFile, extract,
-            getBusinessUnitsFromExtract(config, extract),
-            getDomainFromExtract(config, extract),
+        InterfaceFileEntity sourceJson = createSourceJson(sourceInterfaceFile, extract,
+            getBusinessUnitsFromExtract(extract),
+            getDomainFromExtract(extract),
             checksum, creatorId);
 
-        uploadSourceJson(config, sourceJson, jsonBytes);
+        uploadSourceJson(sourceJson, jsonBytes, failurePolicy);
         return interfaceFilesRepository.save(sourceJson);
     }
 
 
-
-
-
-
-    boolean alreadyProcessedSuccessfully(
+    protected boolean alreadyProcessedSuccessfully(
         InterfaceFileEntity sourceInterfaceFile,
         T extract,
         String checksum
     ) {
         boolean duplicateExists = interfaceFilesRepository
-            .findByRelatedInterfaceFileInterfaceFileIdAndTypeAndFileNameAndChecksumAndStatus(
+            .findByRelatedInterfaceFileInterfaceFileIdAndTypeAndFileNameAndChecksumAndStatusIn(
                 sourceInterfaceFile.getInterfaceFileId(),
                 Type.SOURCE_JSON,
                 extract.getFileName(),
                 checksum,
-                Status.SUCCESS)
+                List.of(Status.SUCCESS, Status.SUCCESS_NO_TRANSACTIONS)
+            )
             .isPresent();
 
         if (duplicateExists) {
@@ -176,10 +185,9 @@ public abstract class AbstractInterfaceFileProcessorWithExtractionService<T exte
     }
 
     InterfaceFileEntity createSourceJson(
-        BaisFileProcessorConfiguration config,
         InterfaceFileEntity sourceInterfaceFile,
         T extract,
-        String[] businessUnitCodes,
+        Short[] businessUnitIds,
         Domain domain,
         String checksum,
         long creatorId
@@ -194,16 +202,16 @@ public abstract class AbstractInterfaceFileProcessorWithExtractionService<T exte
             .status(Status.SUCCESS)
             .createdDatetime(LocalDateTime.now(clock))
             .relatedInterfaceFile(sourceInterfaceFile)
-            .businessUnitCode(businessUnitCodes)
+            .businessUnitId(businessUnitIds)
             .paymentType(extract.getPaymentType())
             .createdBy(creatorId)
             .build();
     }
 
     void uploadSourceJson(
-        BaisFileProcessorConfiguration config,
         InterfaceFileEntity sourceJson,
-        byte[] jsonBytes
+        byte[] jsonBytes,
+        ProcessingFailurePolicy failurePolicy
     ) {
         UUID filestoreUuid = UUID.randomUUID();
 
@@ -212,12 +220,23 @@ public abstract class AbstractInterfaceFileProcessorWithExtractionService<T exte
                 filestoreUuid,
                 config.getContainerName(),
                 new ByteArrayInputStream(jsonBytes),
-                sourceJson.getChecksum()
+                sourceJson.getChecksum(),
+                failurePolicy
             );
             sourceJson.setFilestoreUuid(filestoreUuid);
         } catch (BlobChecksumValidationException e) {
+            if (failurePolicy == ProcessingFailurePolicy.PROPAGATE) {
+                throw e;
+            }
             markSourceJsonFailed(sourceJson, "Blob checksum validation failed: %s".formatted(e.getMessage()), e);
         } catch (RuntimeException e) {
+            if (failurePolicy == ProcessingFailurePolicy.PROPAGATE) {
+                if (e instanceof BlobUploadException) {
+                    throw new DownstreamServiceUnavailableException(
+                        "Blob upload failed for file '%s': %s".formatted(sourceJson.getFileName(), e.getMessage()), e);
+                }
+                throw e;
+            }
             markSourceJsonFailed(sourceJson, "Blob upload failed: %s".formatted(e.getMessage()), e);
         }
     }
@@ -229,14 +248,14 @@ public abstract class AbstractInterfaceFileProcessorWithExtractionService<T exte
             sourceJson.getInterfaceFileId(), sourceJson.getFileName(), exception);
     }
 
-    protected abstract String[] getBusinessUnitsFromExtract(BaisFileProcessorConfiguration config, T extract);
+    protected abstract Short[] getBusinessUnitsFromExtract(T extract);
 
-    protected abstract Domain getDomainFromExtract(BaisFileProcessorConfiguration config, T extract);
+    protected abstract Domain getDomainFromExtract(T extract);
 
     protected abstract void postProcessExtract(
-        BaisFileProcessorConfiguration config,
         InterfaceFileEntity sourceInterfaceFile,
-        T extract
+        T extract,
+        ProcessingFailurePolicy failurePolicy
     );
 
     /**
@@ -245,7 +264,6 @@ public abstract class AbstractInterfaceFileProcessorWithExtractionService<T exte
      * @return true if the extract should be processed, false if it should be skipped
      */
     public abstract boolean preProcessExtract(
-        BaisFileProcessorConfiguration config,
         InterfaceFileEntity sourceInterfaceFile,
         T extract
     );

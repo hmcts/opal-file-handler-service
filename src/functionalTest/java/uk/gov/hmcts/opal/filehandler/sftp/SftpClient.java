@@ -2,6 +2,8 @@ package uk.gov.hmcts.opal.filehandler.sftp;
 
 import com.google.common.io.Resources;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.OutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
@@ -12,6 +14,7 @@ import net.schmizz.sshj.sftp.RemoteResourceInfo;
 import net.schmizz.sshj.sftp.SFTPClient;
 import net.schmizz.sshj.transport.verification.PromiscuousVerifier;
 import net.schmizz.sshj.xfer.InMemorySourceFile;
+import net.schmizz.sshj.xfer.InMemoryDestFile;
 import uk.gov.hmcts.opal.filehandler.config.TestEnvironment;
 
 /**
@@ -38,13 +41,18 @@ public class SftpClient implements AutoCloseable {
      */
     public SftpClient(String sftpUsername) {
         this.sftpUsername = sftpUsername;
+        sshClient = new SSHClient();
         try {
-            sshClient = new SSHClient();
             sshClient.addHostKeyVerifier(new PromiscuousVerifier());
             sshClient.connect(TestEnvironment.getSftpHost(), TestEnvironment.getSftpPort());
             authenticate();
             sftpClient = sshClient.newSFTPClient();
         } catch (IOException e) {
+            try {
+                sshClient.close();
+            } catch (IOException closeException) {
+                e.addSuppressed(closeException);
+            }
             throw new IllegalStateException(
                 "Failed to connect to SFTP server for user " + sftpUsername
                     + " at " + TestEnvironment.getSftpHost() + ":" + TestEnvironment.getSftpPort(),
@@ -123,6 +131,32 @@ public class SftpClient implements AutoCloseable {
         }
     }
 
+    /** Downloads a baseline fixture so a connected test can verify ownership before replacing it. */
+    public byte[] download(String remoteFileName) {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try {
+            sftpClient.get(remoteFileName, new InMemoryDestFile() {
+                @Override
+                public long getLength() {
+                    return bytes.size();
+                }
+
+                @Override
+                public OutputStream getOutputStream() {
+                    return bytes;
+                }
+
+                @Override
+                public OutputStream getOutputStream(boolean append) {
+                    return bytes;
+                }
+            });
+            return bytes.toByteArray();
+        } catch (IOException exception) {
+            throw new IllegalStateException("Failed to download SFTP fixture: " + remoteFileName, exception);
+        }
+    }
+
     private void authenticate() throws IOException {
         if (TestEnvironment.getSftpPrivateKey().isPresent()) {
             String privateKey = TestEnvironment.getSftpPrivateKey().orElseThrow();
@@ -173,9 +207,8 @@ public class SftpClient implements AutoCloseable {
      */
     @Override
     public void close() {
-        try {
+        try (sshClient) {
             sftpClient.close();
-            sshClient.close();
         } catch (IOException e) {
             throw new IllegalStateException("Failed to close SFTP connection", e);
         }

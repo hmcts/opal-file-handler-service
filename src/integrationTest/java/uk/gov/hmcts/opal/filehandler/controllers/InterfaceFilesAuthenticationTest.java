@@ -49,13 +49,19 @@ import uk.gov.hmcts.opal.filehandler.repository.InterfaceFilesRepository;
 import uk.gov.hmcts.opal.filehandler.support.AbstractControllerIntegrationTest;
 import uk.gov.hmcts.opal.filehandler.support.UserStateStub;
 import uk.gov.hmcts.opal.filehandler.support.UtilBlobStoreService;
+import uk.gov.hmcts.opal.generated.model.AddInterfaceFileRequestMetadata;
+import uk.gov.hmcts.opal.generated.model.DomainEnumTypes;
+import uk.gov.hmcts.opal.generated.model.InterfaceFileEnumInterfaceFile;
+import uk.gov.hmcts.opal.generated.model.InterfaceFileTypeEnumInterfaceFile;
+import uk.gov.hmcts.opal.generated.model.PaymentTypeEnumTypes;
 
 @ActiveProfiles(value = "authentication-integration", inheritProfiles = false)
 @TestPropertySource(properties = {
     "launchdarkly.enabled=false",
     "launchdarkly.default-flag-values.release-1c-banking-interfaces=true",
     "opal.common.system-users.users.opal-system-user.client-id=test-system-client",
-    "opal.common.system-users.users.opal-system-user.client-secret=test-secret"
+    "opal.common.system-users.users.opal-system-user.client-secret=test-secret",
+    "opal.common.service-bus.queues.acknowledgements=vpfpo-acknowledgements-queue"
 })
 class InterfaceFilesAuthenticationTest extends AbstractControllerIntegrationTest {
 
@@ -86,7 +92,6 @@ class InterfaceFilesAuthenticationTest extends AbstractControllerIntegrationTest
     void setUp() {
         humanToken = signedToken("human-subject", false);
         systemToken = signedToken("system-subject", true);
-
         stubFor(get(urlEqualTo("/jwks"))
             .willReturn(aResponse().withHeader("Content-Type", "application/json")
                 .withBody(new JWKSet(SIGNING_KEY.toPublicJWK()).toString())));
@@ -109,6 +114,7 @@ class InterfaceFilesAuthenticationTest extends AbstractControllerIntegrationTest
         blobStoreService.storeBlob(FILE_CONTENT, "natwest", file.getFilestoreUuid().toString());
         blobStoreService.createContainerIfNotExists("bteckoh-report");
     }
+
 
     @Test
     void humanCanListInterfaceFiles() throws Exception {
@@ -142,7 +148,7 @@ class InterfaceFilesAuthenticationTest extends AbstractControllerIntegrationTest
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.file_name").value(UPLOAD_FILE_NAME))
             .andExpect(jsonPath("$.domain").value("FINES"))
-            .andExpect(jsonPath("$.status").value("INGESTED"));
+            .andExpect(jsonPath("$.status").value("SUCCESS"));
 
         assertEquals(2, repository.count());
     }
@@ -179,7 +185,7 @@ class InterfaceFilesAuthenticationTest extends AbstractControllerIntegrationTest
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.file_name").value(UPLOAD_FILE_NAME))
             .andExpect(jsonPath("$.domain").value("FINES"))
-            .andExpect(jsonPath("$.status").value("INGESTED"));
+            .andExpect(jsonPath("$.status").value("SUCCESS"));
 
         assertEquals(2, repository.count());
     }
@@ -255,15 +261,32 @@ class InterfaceFilesAuthenticationTest extends AbstractControllerIntegrationTest
     }
 
     private MockMultipartHttpServletRequestBuilder uploadRequest() throws IOException {
-        String metadata = """
-            {"source":"BTECKOH_REPORT","target":"OPAL","type":"SOURCE","domain":"FINES",
-             "file_name":"authentication-upload.xlsx","payment_type":"CASH","should_pre_process_file":false}
-            """;
+
+        AddInterfaceFileRequestMetadata metadata =
+            AddInterfaceFileRequestMetadata.builder()
+                .fileName("authentication-upload.xlsx")
+                .businessUnitId((short) 10)
+                .paymentType(PaymentTypeEnumTypes.CASH)
+                .type(InterfaceFileTypeEnumInterfaceFile.SOURCE)
+                .domain(DomainEnumTypes.FINES)
+                .shouldPreProcessFile(false)
+                .source(InterfaceFileEnumInterfaceFile.BTECKOH_REPORT)
+                .target(InterfaceFileEnumInterfaceFile.OPAL)
+                .build();
+
+        String metadataJson = objectMapper.writeValueAsString(metadata);
+
         return MockMvcRequestBuilders.multipart("/interface-files")
-            .file(new MockMultipartFile("file", UPLOAD_FILE_NAME, "application/octet-stream",
+            .file(new MockMultipartFile(
+                "file",
+                UPLOAD_FILE_NAME,
+                "application/octet-stream",
                 Resources.toByteArray(Resources.getResource(UPLOAD_RESOURCE))))
-            .file(new MockMultipartFile("metadata", "metadata.json", "application/json",
-                metadata.getBytes(StandardCharsets.UTF_8)));
+            .file(new MockMultipartFile(
+                "metadata",
+                "metadata.json",
+                "application/json",
+                metadataJson.getBytes(StandardCharsets.UTF_8)));
     }
 
     private void stubWithoutCreatePermission(String token, boolean systemUser) {

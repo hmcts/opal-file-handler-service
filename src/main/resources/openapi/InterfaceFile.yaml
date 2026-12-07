@@ -41,15 +41,14 @@ paths:
                   allOf:
                     - if:
                         required:
-                          - type
-                        properties:
-                          type:
-                            not:
-                              const: SOURCE
-                      then:
+                          - should_pre_process_file
                         properties:
                           should_pre_process_file:
-                            const: false
+                            const: true
+                      then:
+                        properties:
+                          type:
+                            const: SOURCE
                     - if:
                         required:
                           - type
@@ -59,8 +58,9 @@ paths:
                               const: TRANSFORMED_JSON
                       then:
                         properties:
-                          business_unit_code:
+                          business_unit_id:
                             const: null
+
                   properties:
                     related_interface_file_id:
                       $ref: './types.yaml/#/components/schemas/BigInt'
@@ -68,7 +68,9 @@ paths:
                     should_pre_process_file:
                       type: boolean
                       default: false
-                      description: DB Mapping - interface_files.should_pre_process_file -> defaulted to false if not provided. Only applied if type = 'SOURCE'
+                      description: >-
+                        May be true only when type is SOURCE. When true, creates the
+                        SOURCE_JSON and TRANSFORMED_JSON files for this source file.
                     source:
                       $ref: '#/components/schemas/interfaceFileEnum'
                     target:
@@ -84,12 +86,12 @@ paths:
                       type: string
                       maxLength: 200
                       description: DB Mapping - interface_files.file_name
-                    business_unit_code:
+                    business_unit_id:
                       type:
-                        - string
+                        - integer
                         - 'null'
-                      maxLength: 4
-                      description: DB Mapping - interface_files.business_unit_code. Must be null or omitted unless type = 'TRANSFORMED_JSON'
+                      format: int16
+                      description: DB Mapping - interface_files.business_unit_id. Must be null or omitted unless type = 'TRANSFORMED_JSON'
       responses:
         '201':
           description: Created
@@ -176,10 +178,11 @@ paths:
             items:
               $ref: '#/components/schemas/statusEnum'
         - in: query
-          name: business_unit_code
-          description: DB Mapping - interface_files.business_unit_code
+          name: business_unit_id
+          description: DB Mapping - interface_files.business_unit_id
           schema:
-            type: string
+            type: integer
+            format: int16
         - in: query
           name: from_date
           description: DB Mapping - interface_files.created_datetime
@@ -400,11 +403,12 @@ components:
           type: string
           maxLength: 32
           description: DB Mapping - interface_files.checksum (MD5 checksum)
-        business_unit_codes:
+        business_unit_ids:
           type: array
-          description: DB Mapping - interface_files.business_unit_code (MD5 checksum)
+          description: DB Mapping - interface_files.business_unit_id
           items:
-            type: string
+            type: integer
+            format: int16
         source:
           $ref: '#/components/schemas/interfaceFileEnum'
         target:
@@ -434,6 +438,7 @@ components:
         - CDER
         - JACOBS
         - MARSTON
+        - VARIANT_BANKING
         - BTECKOH_REPORT
         - CAPS_REPORT
         - OPAL
