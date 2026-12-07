@@ -66,7 +66,7 @@ public class VpfpoRegistrationEntity {
     private int retryCount;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "interface_file_id", nullable = false)
+    @JoinColumn(name = "interface_file_id", nullable = false, insertable = false, updatable = false)
     @NotNull
     private InterfaceFileEntity interfaceFile;
 }
