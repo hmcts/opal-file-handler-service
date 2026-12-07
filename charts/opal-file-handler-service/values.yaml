@@ -776,6 +776,8 @@ acknowledgements-xml-generation:
           alias: OPAL_SYSTEM_USER_CLIENT_ID
         - name: opal-system-user-client-secret
           alias: OPAL_SYSTEM_USER_CLIENT_SECRET
+        - name: opal-vpfpo-acknowledgements-container-name
+          alias: VPFPO_ACKNOWLEDGEMENTS_CONTAINER_NAME
   environment:
     RUN_DB_MIGRATION_ON_STARTUP: false
     OPAL_FRONTEND_URL: https://opal-frontend.{{ .Values.global.environment }}.apps.hmcts.net
