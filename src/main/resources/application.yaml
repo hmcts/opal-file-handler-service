@@ -115,7 +115,7 @@ opal:
     service-bus:
       enabled: true
       connection-string: ${SERVICEBUS_CONNECTION_STRING:Endpoint=sb://localhost/;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=local;UseDevelopmentEmulator=true}
-      protocol: ${SERVICEBUS_PROTOCOL:amqp}
+      protocol: ${SERVICEBUS_PROTOCOL:amqps}
       idle-timeout-ms: ${SERVICEBUS_IDLE_TIMEOUT_MS:30000}
       send-timeout-ms: ${SERVICEBUS_SEND_TIMEOUT_MS:10000}
       queues:
