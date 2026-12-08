@@ -24,6 +24,7 @@ import uk.gov.hmcts.opal.filehandler.repository.VpfpoRegistrationsRepository;
 public class VpfpoAcknowledgementsService {
 
     private static final Pattern FILE_GEN_PATTERN = Pattern.compile("^.{2}(\\d{6})");
+    private static final int RETRY_ALERT_THRESHOLD = 5;
 
     private final BlobServiceClient blobServiceClient;
     private final VpfpoRegistrationsRepository vpfpoRegistrationsRepository;
@@ -34,12 +35,10 @@ public class VpfpoAcknowledgementsService {
     private String containerName;
 
     public void generateAcknowledgements() {
-        Map<VpfpoRegistrationGroupKey, List<VpfpoRegistrationEntity>> groupsReadyToSend = groupRegistrations()
-            .entrySet().stream()
-            .filter(entry -> groupReadyToSend(entry.getValue()))
-            .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        var groups = groupRegistrations();
+        alertRepeatedFailures(groups);
 
-        for (var entry : groupsReadyToSend.entrySet()) {
+        for (var entry : getGroupsReadyToSend(groups).entrySet()) {
             VpfpoRegistrationGroupKey key = entry.getKey();
             String filename = String.format("vp%s_%02d_9999%04d_ack.xml", key.fileGen(), key.ctoCode(), key.ljaCode());
 
@@ -71,6 +70,25 @@ public class VpfpoAcknowledgementsService {
             return new VpfpoRegistrationGroupKey(matcher.group(1), registration.getCtoCode(),
                 registration.getLjaCode());
         }));
+    }
+
+    private void alertRepeatedFailures(Map<VpfpoRegistrationGroupKey, List<VpfpoRegistrationEntity>> groups) {
+        groups.forEach((key, registrations) -> registrations.stream()
+            .filter(registration -> !VpfpoRegistrationStatus.PUBLISHED.equals(registration.getRegistrationStatus()))
+            .filter(registration -> registration.getRetryCount() > RETRY_ALERT_THRESHOLD)
+            .forEach(registration -> log.error(
+                "VPFPO acknowledgement group blocked by repeatedly failing registration: "
+                    + "registrationId={} fileGen={} ctoCode={} ljaCode={} status={} retryCount={}",
+                registration.getVpfpoRegistrationId(), key.fileGen(), key.ctoCode(), key.ljaCode(),
+                registration.getRegistrationStatus(), registration.getRetryCount())));
+    }
+
+    private Map<VpfpoRegistrationGroupKey, List<VpfpoRegistrationEntity>> getGroupsReadyToSend(
+        Map<VpfpoRegistrationGroupKey, List<VpfpoRegistrationEntity>> groups) {
+        return groups.entrySet()
+            .stream()
+            .filter(entry -> groupReadyToSend(entry.getValue()))
+            .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     private boolean groupReadyToSend(List<VpfpoRegistrationEntity> registrations) {
