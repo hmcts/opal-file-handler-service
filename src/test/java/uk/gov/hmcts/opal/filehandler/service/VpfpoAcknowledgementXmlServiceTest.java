@@ -22,6 +22,7 @@ import uk.gov.hmcts.opal.filehandler.entity.VpfpoRegistrationEntity;
 class VpfpoAcknowledgementXmlServiceTest {
 
     private static final String NAMESPACE = "http://www.dca.gov.uk/xmlschemas/libra";
+
     private final VpfpoAcknowledgementXmlService service = new VpfpoAcknowledgementXmlService();
 
     @Test
@@ -40,8 +41,7 @@ class VpfpoAcknowledgementXmlServiceTest {
         Element root = root(output);
         assertThat(root.getLocalName()).isEqualTo("AcknowledgementMessage");
         assertThat(root.getNamespaceURI()).isEqualTo(NAMESPACE);
-        assertThat(root.getAttribute("flow")).isEqualTo("AcknowledgementsFromTheCourt");
-        assertThat(root.hasAttribute("Flow")).isFalse();
+        assertThat(root.getAttribute("Flow")).isEqualTo("AcknowledgementsFromTheCourt");
         assertThat(root.getAttribute("Interface")).isEqualTo("LibraFixedPenaltyOffice");
         assertThat(root.getAttribute("SchemaVersion")).isEqualTo("0.3c");
 
