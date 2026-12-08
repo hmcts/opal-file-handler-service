@@ -24,6 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.test.util.ReflectionTestUtils;
 import uk.gov.hmcts.opal.filehandler.entity.InterfaceFileEntity;
 import uk.gov.hmcts.opal.filehandler.entity.VpfpoRegistrationEntity;
 import uk.gov.hmcts.opal.filehandler.entity.VpfpoRegistrationStatus;
@@ -59,6 +60,8 @@ class VpfpoAcknowledgementsServiceTest {
             repository,
             new TransactionTemplate(transactionManager),
             xmlService);
+
+        ReflectionTestUtils.setField(service, "containerName", "vpfpo-acknowledgements");
     }
 
     @Test
