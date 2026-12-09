@@ -225,8 +225,6 @@ opal:
         private-key: ${BAIS_SFTP_PRIVATE_KEY:}
   acknowledgements:
     container-name: ${VPFPO_ACKNOWLEDGEMENTS_CONTAINER_NAME:vpfpo-acknowledgements}
-    service-bus:
-      queue-name: ${SERVICEBUS_VPFPO_ACKNOWLEDGEMENTS_QUEUE_NAME:VPFPO-acknowledgements-queue}
 
 logging:
   level:
