@@ -1,6 +1,7 @@
 package uk.gov.hmcts.opal.filehandler.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -169,6 +170,18 @@ class VpfpoAcknowledgementsServiceTest {
         verify(repository).saveAll(List.of(ready));
         verify(xmlService).write(eq(List.of(ready)), any(OutputStream.class));
         verify(blobContainerClient).getBlobClient("vp000360_35_99991165_ack.xml");
+    }
+
+    @Test
+    void generateAcknowledgements_fileGenNotFoundThrowsException() {
+        var registration = registration();
+        registration.setInterfaceFile(InterfaceFileEntity.builder().fileName("invalid_filename.xml").build());
+
+        when(repository.findAllByAcknowledgedFalse()).thenReturn(List.of(registration));
+
+        assertThatThrownBy(() -> service.generateAcknowledgements())
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("Cannot extract file_gen from filename: invalid_filename.xml");
     }
 
     private static VpfpoRegistrationEntity registration() {
