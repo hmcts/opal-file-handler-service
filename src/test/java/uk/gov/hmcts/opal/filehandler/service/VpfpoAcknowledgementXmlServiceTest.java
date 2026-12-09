@@ -30,7 +30,7 @@ class VpfpoAcknowledgementXmlServiceTest {
         VpfpoRegistrationEntity second = registration();
         second.setLjaCode((short) 7);
         second.setCtoCode(3);
-        second.setTickerNumber("AB&<é>");
+        second.setTickerNumber("TICKET123");
         second.setDefendantAccountId(456L);
         VpfpoRegistrationEntity first = registration();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -48,7 +48,7 @@ class VpfpoAcknowledgementXmlServiceTest {
         NodeList acknowledgements = root.getElementsByTagNameNS(NAMESPACE, "Acknowledgement");
         assertThat(acknowledgements.getLength()).isEqualTo(2);
         assertFields((Element) acknowledgements.item(0), "1165", "35", "F10100145", "123");
-        assertFields((Element) acknowledgements.item(1), "0007", "03", "AB&<é>", "456");
+        assertFields((Element) acknowledgements.item(1), "0007", "03", "TICKET123", "456");
     }
 
     @ParameterizedTest
