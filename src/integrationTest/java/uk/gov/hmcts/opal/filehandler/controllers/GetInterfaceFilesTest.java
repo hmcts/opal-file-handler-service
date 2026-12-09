@@ -414,6 +414,94 @@ public class GetInterfaceFilesTest extends AbstractIntegrationTest {
 
             result.andExpect(status().isForbidden());
         }
+
+        @JiraEpic("PO-7459")
+        @JiraStory("PO-10352")
+        @ParameterizedTest
+        @DisplayName("Filters interface files correctly by interface_file_viewable = true")
+        @ValueSource(booleans = {false, true})
+        void filtersInterfaceFilesCorrectlyByInterfaceFileViewable_true_200(boolean isSystemUser) throws Exception {
+            setupAuthorisedUser();
+            userStateStub.isSystemUser(isSystemUser);
+
+            ResultActions result = mockMvc.perform(
+                get(URL)
+                    .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                    .header(HttpHeaders.AUTHORIZATION, userStateStub.getBearerToken())
+                    .param("interface_file_viewable", String.valueOf(Boolean.TRUE)));
+
+            String body = result.andReturn().getResponse().getContentAsString();
+
+            result.andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON));
+
+            GetInterfaceFiles200Response response = objectMapper.readValue(body, new TypeReference<>() {
+            });
+
+            List<InterfaceFileObjectInterfaceFile> interfaceFiles = response.getInterfaceFiles();
+
+            assertThat(interfaceFiles)
+                .isNotEmpty()
+                .allSatisfy(file -> {
+                    assertThat(file.getSource())
+                        .isNotEqualTo(InterfaceFileEnumInterfaceFile.VPFPO);
+
+                    assertThat(file.getStatus()).isNotIn(
+                        StatusEnumInterfaceFile.FAILED_SUPERSEDED,
+                        StatusEnumInterfaceFile.DUPLICATE,
+                        StatusEnumInterfaceFile.SUPERSEDED
+                    );
+
+                    assertThat(file.getType())
+                        .isNotEqualTo(InterfaceFileTypeEnumInterfaceFile.SOURCE_JSON);
+                });
+            assertThat(interfaceFiles)
+                .extracting(InterfaceFileObjectInterfaceFile::getInterfaceFileId)
+                .doesNotContain(16L, 17L, 18L, 19L, 20L);
+        }
+
+        @JiraEpic("PO-7459")
+        @JiraStory("PO-10352")
+        @ParameterizedTest
+        @DisplayName("Filters interface files correctly by interface_file_viewable = false")
+        @ValueSource(booleans = {false, true})
+        void filtersInterfaceFilesCorrectlyByInterfaceFileViewable_false_200(boolean isSystemUser) throws Exception {
+            setupAuthorisedUser();
+            userStateStub.isSystemUser(isSystemUser);
+
+            ResultActions result = mockMvc.perform(
+                get(URL)
+                    .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                    .header(HttpHeaders.AUTHORIZATION, userStateStub.getBearerToken())
+                    .param("interface_file_viewable", String.valueOf(Boolean.FALSE)));
+
+            String body = result.andReturn().getResponse().getContentAsString();
+
+            result.andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON));
+
+            GetInterfaceFiles200Response response = objectMapper.readValue(body, new TypeReference<>() {
+            });
+
+            List<InterfaceFileObjectInterfaceFile> interfaceFiles = response.getInterfaceFiles();
+
+            assertThat(interfaceFiles)
+                .extracting(InterfaceFileObjectInterfaceFile::getInterfaceFileId)
+                .containsExactlyInAnyOrder(16L, 17L, 18L, 19L, 20L);
+            assertThat(interfaceFiles)
+                .allSatisfy(file -> assertThat(file).satisfiesAnyOf(
+                    f -> assertThat(f.getSource())
+                        .isEqualTo(InterfaceFileEnumInterfaceFile.VPFPO),
+                    f -> assertThat(f.getStatus()).isIn(
+                        StatusEnumInterfaceFile.FAILED_SUPERSEDED,
+                        StatusEnumInterfaceFile.DUPLICATE,
+                        StatusEnumInterfaceFile.SUPERSEDED
+                    )
+                ));
+            assertThat(interfaceFiles)
+                .extracting(InterfaceFileObjectInterfaceFile::getType)
+                .contains(InterfaceFileTypeEnumInterfaceFile.SOURCE_JSON);
+        }
     }
 
     @TestPropertySource(properties = {
