@@ -57,7 +57,7 @@ Feature: Get Interface File
       | title     | Bad Request                                                                                                                                 |
       | type      | https://hmcts.gov.uk/problems/type-mismatch                                                                                                 |
       | retriable | false                                                                                                                                       |
-      | reason    | Method parameter 'id': Failed to convert value of type 'java.lang.String' to required type 'java.lang.Long'; For input string: "110000000X" |
+      | reason    | Invalid value for parameter "id"                                                                                                            |
 
   @Ignore @JIRA-STORY:PO-7205 @JIRA-EPIC:PO-3495
   Scenario: Returns feature disabled when the banking interface feature is disabled
