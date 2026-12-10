@@ -712,8 +712,8 @@ class BacsStandard18BaisExtractionServiceTest {
 
             assertThatThrownBy(() -> service.getBusinessUnitBankAccount(input))
                 .isInstanceOf(EntityNotFoundException.class)
-                    .hasMessageContaining("Business unit bank account with sort code '010101' and account "
-                        + "number '12345678' could not be located for file_name 'file.dat'");
+                    .hasMessageContaining("Business unit bank account "
+                        + "could not be located for file_name 'file.dat'");
 
             verify(bubaRepository, times(1)).findByBankSortCodeAndBankAccountNumber(
                 eq("010101"),
