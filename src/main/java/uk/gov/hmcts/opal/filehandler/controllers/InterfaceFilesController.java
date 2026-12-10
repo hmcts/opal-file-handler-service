@@ -54,11 +54,12 @@ public class InterfaceFilesController implements InterfaceFilesApi {
         @Nullable List<StatusEnumInterfaceFile> notStatus,
         @Nullable Short businessUnitId,
         @Nullable LocalDateTime fromDate,
-        @Nullable LocalDateTime toDate) {
+        @Nullable LocalDateTime toDate,
+        @Nullable Boolean interfaceFileViewable) {
 
         SearchInterfaceFilesDto searchDto = searchMapper.toSearchInterfaceFilesDto(
             source, target, notTarget, type, domain, status, notStatus,
-            businessUnitId, fromDate, toDate);
+            businessUnitId, fromDate, toDate, interfaceFileViewable);
         List<InterfaceFileObjectInterfaceFile> interfaceFileObjects = service.searchInterfaceFiles(searchDto);
         GetInterfaceFiles200Response response = GetInterfaceFiles200Response.builder()
             .interfaceFiles(interfaceFileObjects)
