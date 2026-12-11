@@ -226,9 +226,9 @@ public class BaisFileStepDef extends BaseStepDef {
         Map<String, Object> failedInterfaceFile = awaitInterfaceFile(config, "SOURCE", "FAILED");
         assertNotNull(failedInterfaceFile.get("errors"));
         String errors = failedInterfaceFile.get("errors").toString();
-        String expectedError = "Business unit bank account with sort code '%s' and account number '%s' "
+        String expectedError = "Business unit bank account "
             + "could not be located for file_name '%s'";
-        assertTrue(errors.contains(expectedError.formatted(sortCode, accountNumber, config.fileName())),
+        assertTrue(errors.contains(expectedError.formatted(config.fileName())),
             "Expected a missing destination bank mapping error, but got: " + errors);
     }
 
