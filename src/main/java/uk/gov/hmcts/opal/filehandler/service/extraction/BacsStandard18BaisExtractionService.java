@@ -80,9 +80,8 @@ public class BacsStandard18BaisExtractionService implements BankingExtractionSer
         return businessUnitBankAccountRepository.findByBankSortCodeAndBankAccountNumber(
             bank.getSortCode(),bank.getAccountNumber())
             .orElseThrow(() -> new EntityNotFoundException(
-                String.format("Business unit bank account with sort code '%s' and account number '%s' could not be "
-                    + "located for file_name '%s'",
-                    bank.getSortCode(), bank.getAccountNumber(), extractedData.getFileName())
+                String.format("Business unit bank account could not be located for file_name '%s'",
+                    extractedData.getFileName())
             ));
     }
 
