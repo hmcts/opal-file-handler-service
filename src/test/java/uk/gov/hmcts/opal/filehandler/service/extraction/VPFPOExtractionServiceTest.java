@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import uk.gov.hmcts.opal.filehandler.entity.InterfaceFileEntity;
 import uk.gov.hmcts.opal.filehandler.service.extraction.model.VPFPORegistration;
@@ -23,6 +24,7 @@ class VPFPOExtractionServiceTest {
     private final ExtractionService<VPFPORegistration> service = new VPFPOExtractionService(
         new XmlSchemaUnmarshalService(), Clock.fixed(Instant.parse("2026-12-02T12:00:00Z"), ZoneOffset.UTC));
     private final InterfaceFileEntity source = InterfaceFileEntity.builder().fileName("registrations.xml").build();
+    private final JsonMapper mapper = JsonMapper.builder().build();
 
     @Test
     void extractStandardData_mapsRegistrationToDraftAccountShape() {
@@ -91,7 +93,6 @@ class VPFPOExtractionServiceTest {
             }]
             """;
 
-        JsonMapper mapper = JsonMapper.builder().build();
         assertThat(mapper.readTree(mapper.writeValueAsString(registrations))).isEqualTo(mapper.readTree(expected));
     }
 
@@ -141,10 +142,29 @@ class VPFPOExtractionServiceTest {
         assertThat(organisation.account().defendant().companyName()).isEqualTo("Example Ltd");
         assertThat(organisation.account().defendant().gender()).isNull();
         assertThat(organisation.accountSnapshot().defendantName()).isEqualTo("Example Ltd");
+
+        JsonNode personJson = mapper.readTree(mapper.writeValueAsString(person));
+        assertThat(personJson.at("/account/defendant/address_line_3").stringValue()).isEqualTo("Line 3");
+        assertThat(personJson.at("/account/defendant/address_line_4").stringValue()).isEqualTo("Line 4");
+        assertThat(personJson.at("/account/defendant/address_line_5").stringValue()).isEqualTo("Line 5");
+        assertThat(personJson.at("/account/fp_ticket_detail/fp_driving_licence_number").stringValue())
+            .isEqualTo("EXAMPLE");
+        assertThat(personJson.at("/account_snapshot/date_of_birth").stringValue()).isEqualTo("1980-04-28");
+
+        JsonNode companyJson = mapper.readTree(mapper.writeValueAsString(organisation));
+        assertThat(companyJson.at("/account/defendant/company_name").stringValue()).isEqualTo("Example Ltd");
+        assertThat(companyJson.at("/account/defendant/gender").isMissingNode()).isTrue();
+        assertThat(companyJson.at("/account_snapshot/date_of_birth").isMissingNode()).isTrue();
     }
 
     @ParameterizedTest
-    @CsvSource({"2024-05-00,00/05/2024", "2024-00-00,00/00/2024", "2026-12-02,02/12/2026"})
+    @CsvSource({
+        "2024-02-29,29/02/2024",
+        "2024-05-00,00/05/2024",
+        "2024-00-00,00/00/2024",
+        "2026-12-00,00/12/2026",
+        "2026-12-02,02/12/2026"
+    })
     void extractStandardData_formatsCompleteAndPartialOffenceDates(String date, String expected) {
         List<VPFPORegistration> registrations = extract("<Registration><OffenceDateStartDate>" + date
             + "</OffenceDateStartDate></Registration>");
@@ -154,7 +174,9 @@ class VPFPOExtractionServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"2024-02-30", "2024-00-17", "0000-12-02", "2026-12-03", "2027-00-00"})
+    @ValueSource(strings = {
+        "2023-02-29", "2024-02-30", "2024-00-17", "2024-13-00", "0000-12-02", "2026-12-03", "2027-00-00"
+    })
     void extractStandardData_rejectsImpossibleOrFutureOffenceDates(String date) {
         assertThatThrownBy(() -> extract("<Registration><OffenceDateStartDate>" + date
             + "</OffenceDateStartDate></Registration>"))
@@ -194,16 +216,68 @@ class VPFPOExtractionServiceTest {
         assertThat(extract("")).isEmpty();
     }
 
+    @Test
+    void extractStandardData_rejectsMissingStream() {
+        assertThatThrownBy(() -> service.extractStandardData(source, null))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("VPFPO file contents are required");
+    }
+
+    @Test
+    void extractStandardData_reportsUnreadableStream() {
+        assertThatThrownBy(() -> service.extractStandardData(source, StreamTestUtil.unreadableStream()))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("VPFPO file was not valid")
+            .hasRootCauseMessage("Failed to read stream");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
         "<Registration>",
         "<Unexpected/>",
-        "<Registration><OffenceDateStartDate>17/11/2010</OffenceDateStartDate></Registration>"
+        "<Registration><OffenceDateStartDate>17/11/2010</OffenceDateStartDate></Registration>",
+        "<Registration><OffenceTimeStartTime>25:00:00</OffenceTimeStartTime></Registration>",
+        "<Registration><AmountForRegistration>1,00</AmountForRegistration></Registration>",
+        "<Registration><TicketNumber>0001</TicketNumber><TicketNumber>0002</TicketNumber></Registration>"
     })
     void extractStandardData_rejectsMalformedOrSchemaInvalidXml(String registrationXml) {
-        assertThatThrownBy(() -> extract(registrationXml))
+        String validFirst = "<Registration><PSACode>0102</PSACode><TicketNumber>0000</TicketNumber></Registration>";
+        assertThatThrownBy(() -> extract(validFirst + registrationXml))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("VPFPO file was not valid");
+    }
+
+    @Test
+    void extractStandardData_rejectsRegistrationMessageInWrongNamespace() {
+        String xml = "<RegistrationMessage xmlns=\"urn:other\"><Registration/></RegistrationMessage>";
+
+        assertThatThrownBy(() -> service.extractStandardData(source, StreamTestUtil.stream(xml)))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("VPFPO file was not valid");
+    }
+
+    @Test
+    void extractStandardData_roundTripsPrefixedXmlAndExactAmountThroughJson() {
+        String xml = """
+            <libra:RegistrationMessage xmlns:libra="http://www.dca.gov.uk/xmlschemas/libra">
+              <libra:Registration>
+                <libra:PSACode> 0102 </libra:PSACode>
+                <libra:TicketNumber>0001</libra:TicketNumber>
+                <libra:AmountForRegistration>999999999999.99</libra:AmountForRegistration>
+                <libra:OffenceTimeStartTime>01:02:03.456+02:00</libra:OffenceTimeStartTime>
+              </libra:Registration>
+            </libra:RegistrationMessage>
+            """;
+
+        VPFPORegistration registration = service.extractStandardData(source, StreamTestUtil.stream(xml)).getFirst();
+        String json = mapper.writeValueAsString(registration);
+
+        assertThat(mapper.readValue(json, VPFPORegistration.class)).isEqualTo(registration);
+        assertThat(registration.accountSnapshot().ljaCode()).isEqualTo("0102");
+        assertThat(registration.account().prosecutorCaseReference()).isEqualTo("0001");
+        assertThat(registration.account().fpTicketDetail().timeOfOffence()).isEqualTo("01:02:03");
+        assertThat(registration.account().offences().getFirst().impositions().getFirst().amountImposed())
+            .isEqualByComparingTo("999999999999.99");
     }
 
     private List<VPFPORegistration> extract(String registrations) {
