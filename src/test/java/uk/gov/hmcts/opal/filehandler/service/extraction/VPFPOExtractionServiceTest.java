@@ -11,18 +11,27 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import uk.gov.hmcts.opal.filehandler.entity.InterfaceFileEntity;
+import uk.gov.hmcts.opal.filehandler.mapper.VPFPORegistrationMapper;
 import uk.gov.hmcts.opal.filehandler.service.extraction.model.VPFPORegistration;
 import uk.gov.hmcts.opal.filehandler.testutil.StreamTestUtil;
 import uk.gov.hmcts.opal.filehandler.util.XmlSchemaUnmarshalService;
 
 @SuppressWarnings("checkstyle:AbbreviationAsWordInName")
+@SpringJUnitConfig(VPFPOExtractionServiceTest.Config.class)
 class VPFPOExtractionServiceTest {
 
-    private final ExtractionService<VPFPORegistration> service = new VPFPOExtractionService(
-        new XmlSchemaUnmarshalService(), Clock.fixed(Instant.parse("2026-12-02T12:00:00Z"), ZoneOffset.UTC));
+    @Autowired
+    private VPFPOExtractionService service;
+
     private final InterfaceFileEntity source = InterfaceFileEntity.builder().fileName("registrations.xml").build();
     private final JsonMapper mapper = JsonMapper.builder().build();
 
@@ -288,5 +297,16 @@ class VPFPOExtractionServiceTest {
             </RegistrationMessage>
             """.formatted(registrations);
         return service.extractStandardData(source, StreamTestUtil.stream(xml));
+    }
+
+    @TestConfiguration
+    @ComponentScan(basePackageClasses = VPFPORegistrationMapper.class)
+    @Import({VPFPOExtractionService.class, XmlSchemaUnmarshalService.class})
+    static class Config {
+
+        @Bean
+        Clock clock() {
+            return Clock.fixed(Instant.parse("2026-12-02T12:00:00Z"), ZoneOffset.UTC);
+        }
     }
 }
