@@ -15,7 +15,6 @@ import org.mapstruct.Context;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
-import org.mapstruct.ReportingPolicy;
 import uk.gov.hmcts.opal.filehandler.generated.vpfpo.PersonName;
 import uk.gov.hmcts.opal.filehandler.generated.vpfpo.Registration;
 import uk.gov.hmcts.opal.filehandler.service.extraction.model.VPFPORegistration;
@@ -27,15 +26,15 @@ import uk.gov.hmcts.opal.filehandler.service.extraction.model.VPFPORegistration.
 import uk.gov.hmcts.opal.filehandler.service.extraction.model.VPFPORegistration.Offence;
 import uk.gov.hmcts.opal.filehandler.service.extraction.model.VPFPORegistration.Snapshot;
 
-@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
+@Mapper(componentModel = "spring")
 @SuppressWarnings("checkstyle:AbbreviationAsWordInName")
-public abstract class VPFPORegistrationMapper {
+public interface VPFPORegistrationMapper {
 
-    private static final String ACCOUNT_TYPE = "Fixed Penalty";
-    private static final Pattern PSA_CODE = Pattern.compile("[0-9]{4}");
-    private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
+    String ACCOUNT_TYPE = "Fixed Penalty";
+    Pattern PSA_CODE = Pattern.compile("[0-9]{4}");
+    DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
 
-    public VPFPORegistration toRegistration(Registration registration, LocalDate today) {
+    default VPFPORegistration toRegistration(Registration registration, LocalDate today) {
         String psaCode = registration.getPSACode();
         String ljaCode = psaCode == null ? null : psaCode.strip();
         Account account = toAccount(registration, today);
@@ -45,7 +44,7 @@ public abstract class VPFPORegistrationMapper {
     @Mapping(target = "businessUnitId", source = "ljaCode", qualifiedByName = "toBusinessUnitId")
     @Mapping(target = "accountType", constant = ACCOUNT_TYPE)
     @Mapping(target = "source", constant = "VPFPO")
-    protected abstract VPFPORegistration toRegistration(String ljaCode, Account account, Snapshot accountSnapshot);
+    VPFPORegistration toRegistration(String ljaCode, Account account, Snapshot accountSnapshot);
 
     @Mapping(target = "accountType", constant = ACCOUNT_TYPE)
     @Mapping(target = "originatorName", source = "CTOCode")
@@ -53,12 +52,12 @@ public abstract class VPFPORegistrationMapper {
     @Mapping(target = "defendant", source = "registration")
     @Mapping(target = "offences", source = "registration")
     @Mapping(target = "fpTicketDetail", source = "registration")
-    protected abstract Account toAccount(Registration registration, @Context LocalDate today);
+    Account toAccount(Registration registration, @Context LocalDate today);
 
     @Mapping(target = "defendantName", source = "defendant", qualifiedByName = "toDefendantName")
     @Mapping(target = "dateOfBirth", source = "defendant.dob")
     @Mapping(target = "accountType", constant = ACCOUNT_TYPE)
-    protected abstract Snapshot toSnapshot(Defendant defendant, String ljaCode);
+    Snapshot toSnapshot(Defendant defendant, String ljaCode);
 
     @Mapping(target = "title", source = "personName.personTitle")
     @Mapping(target = "forenames", source = "personName", qualifiedByName = "toForenames")
@@ -73,36 +72,36 @@ public abstract class VPFPORegistrationMapper {
     @Mapping(target = "postcode", source = "unstructuredAddress.postCode")
     @Mapping(target = "gender", source = "gender", qualifiedByName = "mapGender")
     @Mapping(target = "debtorDetail", source = "vehicleRegistrationMark")
-    protected abstract Defendant toDefendant(Registration registration);
+    Defendant toDefendant(Registration registration);
 
     @Mapping(target = "fpDateOfIssue", source = "offenceDateStartDate", qualifiedByName = "formatOffenceDate")
     @Mapping(target = "timeOfOffence", source = "offenceTimeStartTime", qualifiedByName = "formatTime")
     @Mapping(target = "placeOfOffence", source = "locationOfOffence")
     @Mapping(target = "ntoNthNumber", source = "NTOdateNTHdate", qualifiedByName = "toXmlDate")
     @Mapping(target = "fpDrivingLicenceNumber", source = "drivingLicenceNumber")
-    protected abstract FixedPenaltyTicketDetail toTicketDetail(Registration registration, @Context LocalDate today);
+    FixedPenaltyTicketDetail toTicketDetail(Registration registration, @Context LocalDate today);
 
     @Mapping(target = "vehicleRegistrationMark", source = "vehicleRegistrationMark")
-    protected abstract DebtorDetail toDebtorDetail(String vehicleRegistrationMark);
+    DebtorDetail toDebtorDetail(String vehicleRegistrationMark);
 
     @Named("toBusinessUnitId")
-    protected Short toBusinessUnitId(String ljaCode) {
+    default Short toBusinessUnitId(String ljaCode) {
         return ljaCode != null && PSA_CODE.matcher(ljaCode).matches() ? Short.valueOf(ljaCode) : null;
     }
 
     @Named("toDefendantName")
-    protected String toDefendantName(Defendant defendant) {
+    default String toDefendantName(Defendant defendant) {
         return defendant.companyName() != null
             ? defendant.companyName() : joinNames(defendant.forenames(), defendant.surname());
     }
 
     @Named("toForenames")
-    protected String toForenames(PersonName name) {
+    default String toForenames(PersonName name) {
         return name == null ? null
             : joinNames(name.getPersonGivenName1(), name.getPersonGivenName2(), name.getPersonGivenName3());
     }
 
-    protected List<Offence> toOffences(Registration registration) {
+    default List<Offence> toOffences(Registration registration) {
         String offenceCode = registration.getOffenceCode();
         BigDecimal amount = registration.getAmountForRegistration();
         List<Imposition> impositions = amount == null ? List.of() : List.of(new Imposition(amount));
@@ -119,12 +118,12 @@ public abstract class VPFPORegistrationMapper {
     }
 
     @Named("nullIfBlank")
-    protected String nullIfBlank(String value) {
+    default String nullIfBlank(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }
 
     @Named("formatOffenceDate")
-    protected String formatOffenceDate(String value, @Context LocalDate today) {
+    default String formatOffenceDate(String value, @Context LocalDate today) {
         if (value == null) {
             return null;
         }
@@ -149,18 +148,18 @@ public abstract class VPFPORegistrationMapper {
     }
 
     @Named("formatTime")
-    protected String formatTime(XMLGregorianCalendar time) {
+    default String formatTime(XMLGregorianCalendar time) {
         return time == null ? null
             : LocalTime.of(time.getHour(), time.getMinute(), time.getSecond()).format(TIME_FORMATTER);
     }
 
     @Named("toXmlDate")
-    protected String toXmlDate(XMLGregorianCalendar date) {
+    default String toXmlDate(XMLGregorianCalendar date) {
         return date == null ? null : date.toXMLFormat();
     }
 
     @Named("mapGender")
-    protected String mapGender(String gender) {
+    default String mapGender(String gender) {
         String code = nullIfBlank(gender);
         return switch (code) {
             case null -> null;
