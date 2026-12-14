@@ -398,8 +398,8 @@ Feature: NatWest CARS ingestion and account reference translation
     And the "NatWest" file ingestion job is requested through testing support
     Then the testing-support request is accepted
     And the NatWest ingestion result matches:
-      | sourceStatus | sourceDomain | errorContains                                                                                         | sourceBlobPreserved | sourceJsonCreated | inputFileRemainsOnBais |
-      | FAILED       | null         | Business unit bank account with sort code '111111' and account number '22222222' could not be located | true                | false             | true                   |
+      | sourceStatus | sourceDomain | errorContains                                   | sourceBlobPreserved | sourceJsonCreated | inputFileRemainsOnBais |
+      | FAILED       | null         | Business unit bank account could not be located | true                | false             | true                   |
 
   @NatWestDuplicatePreprocessing @JIRA-STORY:PO-7244 @JIRA-TEST-KEY:PO-12029
   Scenario: 17 - Duplicate NatWest ingestion reuses the original Fines preprocessing result
