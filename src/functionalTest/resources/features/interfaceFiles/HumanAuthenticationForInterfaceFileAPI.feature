@@ -8,62 +8,62 @@ Feature: Human authentication and domain verification for Interface File API
   Background:
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
 
-  @AC2
+  @AC2 @JIRA-TEST-KEY:PO-12078
   Scenario: E2E.01 - a permitted human user receives all visible interface files
     When I request interface files from date "2026-10-01T00:00" to date "2026-10-01T23:59:59"
     Then the response status code is 200
     And exactly 3 interface files are returned
     And the returned interface file IDs are "9000000000000014,9000000000000015,9000000000000016"
 
-  @AC3
+  @AC3 @JIRA-TEST-KEY:PO-12079
   Scenario: E2E.02 - a human user without View Interface Files is forbidden
     Given I am testing as the "opal-test-2@dev.platform.hmcts.net" user
     When I request all interface files
     Then the response status code is 403
     And the response is a forbidden problem detail
 
-  @AC5
+  @AC5 @JIRA-TEST-KEY:PO-12080
   Scenario: E2E.03 - a permitted human user receives interface file content
     When I request the content for interface file 9000000000000014
     Then the response status code is 200
     And the interface file content type is application octet stream
 
-  @AC6
+  @AC6 @JIRA-TEST-KEY:PO-12081
   Scenario: E2E.04 - interface file content is forbidden without View Interface Files
     Given I am testing as the "opal-test-2@dev.platform.hmcts.net" user
     When I request the content for interface file 9000000000000014
     Then the response status code is 403
     And the response is a forbidden problem detail
 
-  @AC8
+  @AC8 @JIRA-TEST-KEY:PO-12082
   Scenario: E2E.05 - a permitted human user can add an interface file
     When I upload the BTEckoh interface file
     Then the response status code is 201
-    And the uploaded interface file is persisted with status "INGESTED"
+    And the uploaded interface file is persisted with status "SUCCESS"
 
-  @AC8 @AC18
+  @AC8 @AC18 @JIRA-TEST-KEY:PO-12083
   Scenario: E2E.06 - a permitted human user can add an interface file for Fines
     Given I am testing as the "opal-test-3@dev.platform.hmcts.net" user
     When I upload the BTEckoh interface file for domain "FINES"
     Then the response status code is 201
-    And the uploaded interface file is persisted with status "INGESTED"
+    And the uploaded interface file is persisted with status "SUCCESS"
 
-  @AC9
+  @AC9 @JIRA-TEST-KEY:PO-12084
   Scenario: E2E.07 - adding an interface file is forbidden without Create Interface Files
     Given I am testing as the "opal-test-2@dev.platform.hmcts.net" user
     When I upload the BTEckoh interface file
     Then the response status code is 403
     And the response is a forbidden problem detail
 
-  @AC10 @AC12
+  @AC10 @AC12 @JIRA-TEST-KEY:PO-12085
   Scenario: E2E.08 - a human user sees only files in permitted domains and unassigned files
     Given I am testing as the "opal-test-3@dev.platform.hmcts.net" user
     When I request interface files from date "2026-10-01T00:00" to date "2026-10-01T23:59:59"
     Then the response status code is 200
-    And exactly 2 interface files are returned
-    And the returned interface file IDs are "9000000000000014,9000000000000016"
+    And exactly 3 interface files are returned
+    And the returned interface file IDs are "9000000000000014, 9000000000000016, 9000000000000015"
 
-  @AC11 @AC13
+  @AC11 @AC13 @JIRA-TEST-KEY:PO-12086
   Scenario: E2E.09 - a human user with one domain permission also sees unassigned files
     Given I am testing as the "opal-test-3@dev.platform.hmcts.net" user
     When I request interface files from date "2026-10-01T12:00" to date "2026-10-01T12:00"
@@ -71,48 +71,49 @@ Feature: Human authentication and domain verification for Interface File API
     And exactly 1 interface files are returned
     And the returned interface file IDs are "9000000000000016"
 
-  @AC14
+  @AC14 @JIRA-TEST-KEY:PO-12087
   Scenario: E2E.10 - file content is available for a permitted domain
     Given I am testing as the "opal-test-3@dev.platform.hmcts.net" user
     When I request the content for interface file 9000000000000014
     Then the response status code is 200
     And the interface file content type is application octet stream
 
-  @AC15
+  @AC15 @JIRA-TEST-KEY:PO-12088
   Scenario: E2E.11 - file content is available for an unassigned file with one domain permission
     Given I am testing as the "opal-test-3@dev.platform.hmcts.net" user
     When I request the content for interface file 9000000000000016
     Then the response status code is 200
     And the interface file content type is application octet stream
 
-  @AC16
+  @AC16 @JIRA-TEST-KEY:PO-12089
   Scenario: E2E.12 - a file and its content are forbidden outside the permitted domain
     Given I am testing as the "opal-test-3@dev.platform.hmcts.net" user
-    When I call GET "/interface-files/9000000000000015"
+    When I call GET "/interface-files/9000000000000012"
     Then the response status code is 403
     And the response is a forbidden problem detail
 
-  @AC16
+  @AC16 @JIRA-TEST-KEY:PO-12090
   Scenario: E2E.12.02 - content is forbidden outside the permitted domain
     Given I am testing as the "opal-test-3@dev.platform.hmcts.net" user
-    When I request the content for interface file 9000000000000015
+    When I request the content for interface file 9000000000000012
     Then the response status code is 403
     And the response is a forbidden problem detail
 
-  @AC17
+  @AC17 @JIRA-TEST-KEY:PO-12091
   Scenario: E2E.13 - an unassigned file is forbidden without any domain permission
     Given I am testing as the "opal-test-2@dev.platform.hmcts.net" user
     When I call GET "/interface-files/9000000000000016"
     Then the response status code is 403
     And the response is a forbidden problem detail
 
-  @AC18
+  @AC18 @JIRA-TEST-KEY:PO-12092
   Scenario: A human user cannot add an interface file for an unpermitted domain
     Given I am testing as the "opal-test-3@dev.platform.hmcts.net" user
     When I upload the BTEckoh interface file for domain "MAINTENANCE"
     Then the response status code is 403
     And the response is a forbidden problem detail
 
+  @JIRA-TEST-KEY:PO-12093
   Scenario: E2E.14 - an interface-file request without a bearer token returns a problem detail
     When I call GET "/interface-files" without a token
     Then the response status code is 401

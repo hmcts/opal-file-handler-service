@@ -23,5 +23,6 @@ public interface SearchInterfaceFilesDtoMapper {
         List<StatusEnumInterfaceFile> notStatuses,
         Short businessUnitId,
         LocalDateTime fromDate,
-        LocalDateTime toDate);
+        LocalDateTime toDate,
+        Boolean interfaceFileViewable);
 }
