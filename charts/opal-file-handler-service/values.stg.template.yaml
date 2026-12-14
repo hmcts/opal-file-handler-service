@@ -89,6 +89,7 @@ java:
     SERVICEBUS_PROTOCOL: amqps
 
 functionalTest:
+  userServiceApiUrl: https://opal-user-service.staging.platform.hmcts.net
   finesDatabaseOptions: "?sslmode=require"
   blob:
     containerName: bteckoh-report
