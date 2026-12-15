@@ -31,19 +31,19 @@ public class AllPayOutFileProcessorService {
 
     private String getNextFileName() {
         LocalDate today = LocalDateTime.now(clock).toLocalDate();
-        Optional<InterfaceFileEntity> lastFileToday = repository
+        Optional<InterfaceFileEntity> latestFileToday = repository
             .findFirstByTargetOrderByCreatedDatetimeDesc(Interface.ALLPAY_OUT)
             .filter(interfaceFile -> interfaceFile.getCreatedDatetime().toLocalDate().equals(today));
 
-        int sequenceNumber = lastFileToday.isEmpty() ?
-            0 : extractNextSequenceNumber(lastFileToday.get().getFileName());
+        int sequenceNumber = latestFileToday.isEmpty() ? 0 : getNextSequenceNumber(latestFileToday.get().getFileName());
 
         return String.format("NC_HMCS<%s>.<%s>", today.format(DateTimeFormatter.BASIC_ISO_DATE), sequenceNumber);
     }
 
-    private int extractNextSequenceNumber(String fileName) {
+    private int getNextSequenceNumber(String fileName) {
         try {
-            return Integer.parseInt(fileName.split(".")[1]) + 1;
+            String suffix = fileName.split(".")[1];
+            return Integer.parseInt(suffix) + 1;
         } catch (Exception e) {
             String msg = String.format("ALLPAY_OUT file name in incorrect format: %s", fileName);
             throw new IllegalStateException(msg, e);
