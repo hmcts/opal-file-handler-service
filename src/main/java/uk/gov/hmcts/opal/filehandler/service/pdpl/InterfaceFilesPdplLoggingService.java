@@ -6,6 +6,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import uk.gov.hmcts.opal.common.exception.DownstreamServiceUnavailableException;
 import uk.gov.hmcts.opal.common.logging.LogUtil;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.filehandler.entity.PdplIdentifierType;
@@ -47,6 +48,8 @@ public class InterfaceFilesPdplLoggingService {
             .individuals(individuals)
             .build();
 
-        loggingService.personalDataAccessLogAsync(logDetails);
+        if (!loggingService.personalDataAccessLogAsync(logDetails)) {
+            throw new DownstreamServiceUnavailableException("The personal data logging queue is currently unavailable");
+        }
     }
 }

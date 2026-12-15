@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -34,6 +35,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jms.UncategorizedJmsException;
 import org.springframework.jms.core.JmsTemplate;
 import org.springframework.jms.core.MessagePostProcessor;
 import org.springframework.test.context.ActiveProfiles;
@@ -138,10 +140,34 @@ class GetInterfaceFilesContentTest extends AbstractIntegrationTest {
     )
     @TestPropertySource(properties = {
         "launchdarkly.enabled=false",
-        "launchdarkly.default-flag-values.release-1c-banking-interfaces=true"
+        "launchdarkly.default-flag-values.release-1c-banking-interfaces=true",
+        "logging-service.pdpl.async.retry-delay=PT0S"
     })
     @Nested
     class FeatureOn {
+
+        @Test
+        @DisplayName("OPAL: GET Interface File Content - Returns 503 when the PDPL log cannot be queued")
+        @JiraStory("PO-11857")
+        @JiraEpic("PO-2355")
+        void get_respondsWith503WhenPdplLogCannotBeQueued() throws Exception {
+            authorizeWithPermission();
+            userStateStub.isSystemUser(false);
+            doThrow(new UncategorizedJmsException("Queue unavailable"))
+                .when(pdpoJmsTemplate)
+                .convertAndSend(eq("logging-pdpl"), any(PdpoLogMessage.class),
+                    any(MessagePostProcessor.class));
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setBearerAuth(userStateStub.getBearerToken());
+            mockMvc.perform(get(urlWithID(1L))
+                    .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                    .headers(headers))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("The personal data logging queue is currently unavailable"))
+                .andExpect(jsonPath("$.retriable").value(false));
+        }
 
         @ParameterizedTest
         @ValueSource(booleans = { false, true })
