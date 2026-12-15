@@ -1,7 +1,7 @@
-@Opal @PO-6428 @BaisFileFixture
+@Opal @PO-6428 @JIRA-LABEL:file-handler-service @JIRA-EPIC:PO-3497 @BaisFileFixture
 Feature: BTEckoh file ingestion
 
-  @JIRA-LABEL:file-handler-service @JIRA-EPIC:PO-3497 @JIRA-STORY:PO-7244
+  @JIRA-LABEL:file-handler-service @JIRA-EPIC:PO-3497 @JIRA-STORY:PO-7244 @JIRA-TEST-KEY:PO-11986
   Scenario: A valid BTEckoh transfer file with mixed transaction codes is ingested
     Given the configured "BTEckoh transfer" file is available on bais
     When I am testing as the "opal-test@dev.platform.hmcts.net" user
@@ -22,6 +22,7 @@ Feature: BTEckoh file ingestion
       | 1500 |
       | 500 |
 
+  @JIRA-TEST-KEY:PO-11987
   Scenario: A duplicate BTEckoh transfer file is detected
     Given the configured "BTEckoh transfer" file has already been processed
     When the configured "BTEckoh transfer" file is placed on bais
@@ -32,6 +33,7 @@ Feature: BTEckoh file ingestion
     And the configured "BTEckoh transfer" file no longer exists on bais
     And Fines preprocessing reuses the original result for the stored "BTEckoh transfer" file
 
+  @JIRA-TEST-KEY:PO-11988
   Scenario: An unsupported BTEckoh transfer file is ignored
     Given the configured "BTEckoh transfer" file has an unsupported file on bais
     When I am testing as the "opal-test@dev.platform.hmcts.net" user
@@ -40,6 +42,7 @@ Feature: BTEckoh file ingestion
     And no "BTECKOH" interface file is stored for the unsupported file
     And the unsupported "BTEckoh transfer" file remains on bais
 
+  @JIRA-TEST-KEY:PO-11989
   Scenario: Malformed BTEckoh transfer content is recorded as failed with its source blob
     Given the configured "BTEckoh transfer" file has invalid content on bais
     When I am testing as the "opal-test@dev.platform.hmcts.net" user

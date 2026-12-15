@@ -60,4 +60,29 @@ VALUES
 
     (15, 'CAPS_REPORT', 'OPAL', 'TRANSFORMED_JSON',
      'MAINTENANCE', 'CAPS-2.xml', 'ee977bd9-4c3d-40b2-8f32-ac1f466f9aba', null,
-     'SUCCESS', CURRENT_TIMESTAMP, null, -1, ARRAY [01, 02]);
+     'SUCCESS', CURRENT_TIMESTAMP, null, -1, ARRAY [01, 02]),
+
+    -- viewable source excluded because its failed attempt was superseded
+    (16, 'CAPS_REPORT', 'OPAL', 'SOURCE',
+     'FILE_HANDLER', 'caps-failed-superseded.xml', 'a7e26215-23f5-4fa7-9e8c-cc3935e0eb15', null,
+     'FAILED_SUPERSEDED', CURRENT_TIMESTAMP, null, -1, ARRAY [01]),
+
+    -- viewable source excluded because the file is a duplicate
+    (17, 'CAPS_REPORT', 'OPAL', 'SOURCE',
+     'FILE_HANDLER', 'caps-duplicate.xml', 'fc106f6f-915b-421c-919a-717e94b73690', null,
+     'DUPLICATE', CURRENT_TIMESTAMP, null, -1, ARRAY [01]),
+
+    -- viewable source excluded because the file was superseded
+    (18, 'CAPS_REPORT', 'OPAL', 'SOURCE',
+     'FILE_HANDLER', 'caps-superseded.xml', '34f7d56f-54d5-4368-ad18-2e0a8371457e', null,
+     'SUPERSEDED', CURRENT_TIMESTAMP, null, -1, ARRAY [01]),
+
+    -- successful file excluded because its source is not viewable
+    (19, 'VPFPO', 'OPAL', 'SOURCE',
+     'FILE_HANDLER', 'vpfpo-success.xml', 'e411671e-a2bd-480e-9d83-81a1c1f0c521', null,
+     'SUCCESS', CURRENT_TIMESTAMP, null, -1, ARRAY [01]),
+
+    -- SOURCE_JSON included in the non-viewable results because it is a duplicate
+    (20, 'CAPS_REPORT', 'OPAL', 'SOURCE_JSON',
+     'FILE_HANDLER', 'caps-duplicate.json', '92be2dbd-3b37-44e0-b54d-639855ad33f7', null,
+     'DUPLICATE', CURRENT_TIMESTAMP, null, -1, ARRAY [01]);

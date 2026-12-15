@@ -2,7 +2,7 @@
 @JIRA-LABEL:file-handler-service @JIRA-EPIC:PO-3497
 Feature: NatWest FPCAS ingestion and Fines preprocessing
 
-  @NatWestFpcasMixedCodes
+  @NatWestFpcasMixedCodes @JIRA-TEST-KEY:PO-12033
   Scenario: 01 - An FPCAS file extracts cash payments and translates code 93
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -24,7 +24,7 @@ Feature: NatWest FPCAS ingestion and Fines preprocessing
       | 99              | 300           | FP-MIXED-03           | FP-MIXED-03              | 28/11/2026       | false  | true             |
     And the complete transformed NatWest JSON has payment type "CASH", record count 3 and total amount 2000
 
-  @NatWestFpcasApr
+  @NatWestFpcasApr @JIRA-TEST-KEY:PO-12034
   Scenario: 02 - An FPCAS payment resolves an APR in its Fines business unit
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -45,7 +45,7 @@ Feature: NatWest FPCAS ingestion and Fines preprocessing
       | 99              | 750           | FP-APR-02             | 3028061                  | 04/03/2026       | false  | true             |
     And the complete transformed NatWest JSON has payment type "CASH", record count 1 and total amount 750
 
-  @NatWestFpcasEmpty
+  @NatWestFpcasEmpty @JIRA-TEST-KEY:PO-12035
   Scenario: 03 - An FPCAS file with no transactions records an empty-file result
     Given a unique NatWest FPCAS file contains no transactions
     When I am testing as the "opal-test@dev.platform.hmcts.net" user
@@ -55,7 +55,7 @@ Feature: NatWest FPCAS ingestion and Fines preprocessing
       | sourceStatus            | sourceDomain | errorContains | sourceBlobPreserved | sourceJsonCreated | inputFileRemainsOnBais |
       | SUCCESS_NO_TRANSACTIONS | null         |               | true                | false             | false                  |
 
-  @NatWestFpcasUnmappedBank
+  @NatWestFpcasUnmappedBank @JIRA-TEST-KEY:PO-12036
   Scenario: 04 - An FPCAS file with an unmapped destination bank account is rejected
     Given the following destination bank account is unmapped:
       | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -70,7 +70,7 @@ Feature: NatWest FPCAS ingestion and Fines preprocessing
       | sourceStatus | sourceDomain | errorContains                                                                                         | sourceBlobPreserved | sourceJsonCreated | inputFileRemainsOnBais |
       | FAILED       | null         | Business unit bank account with sort code '111112' and account number '22222223' could not be located | true                | false             | true                   |
 
-  @NatWestFpcasDuplicate
+  @NatWestFpcasDuplicate @JIRA-TEST-KEY:PO-12037
   Scenario: 05 - Duplicate FPCAS ingestion reuses the original Fines preprocessing result
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -90,7 +90,7 @@ Feature: NatWest FPCAS ingestion and Fines preprocessing
       | sourceStatus | sourceBlobReused | sourceJsonCount | finesPreprocessingCount | inputFileRemainsOnBais |
       | DUPLICATE    | true             | 1               | 1                       | false                  |
 
-  @NatWestFpcasUnsupportedName
+  @NatWestFpcasUnsupportedName @JIRA-TEST-KEY:PO-12038
   Scenario: 06 - NatWest ignores an FPCAS file with an unsupported filename
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |
@@ -106,7 +106,7 @@ Feature: NatWest FPCAS ingestion and Fines preprocessing
       | interfaceFileCount | inputFileRemainsOnBais |
       | 0                  | true                   |
 
-  @NatWestFpcasInvalidNumericCode
+  @NatWestFpcasInvalidNumericCode @JIRA-TEST-KEY:PO-12039
   Scenario: 07 - FPCAS keeps code 33 in SOURCE_JSON but excludes it from Fines payments
     Given the following destination bank account is configured:
       | businessUnitId | businessUnitCode | destinationSortCode | destinationAccountNumber | destinationName   | destinationAccountType |

@@ -27,4 +27,5 @@ public class SearchInterfaceFilesDto {
     private Short businessUnitId;
     private LocalDateTime fromDate;
     private LocalDateTime toDate;
+    private Boolean interfaceFileViewable;
 }

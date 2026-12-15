@@ -63,17 +63,15 @@ public class InterfaceFilesControllerTest {
         SearchInterfaceFilesDto searchDto = new SearchInterfaceFilesDto();
         List<InterfaceFileObjectInterfaceFile> interfaceFiles = List.of(
             mock(InterfaceFileObjectInterfaceFile.class),
-            mock(InterfaceFileObjectInterfaceFile.class)
-        );
+            mock(InterfaceFileObjectInterfaceFile.class));
 
         when(mapper.toSearchInterfaceFilesDto(
-            source, target, null, types, domain, status, null, buId, toDate, null)
+            source, target, null, types, domain, status, null, buId, toDate, null, null)
         ).thenReturn(searchDto);
         when(service.searchInterfaceFiles(searchDto)).thenReturn(interfaceFiles);
 
         ResponseEntity<GetInterfaceFiles200Response> response = controller.getInterfaceFiles(
-            source, target, null, types, domain, status, null, buId, toDate, null
-        );
+            source, target, null, types, domain, status, null, buId, toDate, null, null);
 
         assertAll(
             () -> assertEquals(HttpStatus.OK, response.getStatusCode()),
@@ -89,13 +87,12 @@ public class InterfaceFilesControllerTest {
         List<InterfaceFileObjectInterfaceFile> interfaceFiles = Collections.emptyList();
 
         when(mapper.toSearchInterfaceFilesDto(
-            null, null, null, null, null, status, null, null, null, null)
+            null, null, null, null, null, status, null, null, null, null, null)
         ).thenReturn(searchDto);
         when(service.searchInterfaceFiles(searchDto)).thenReturn(interfaceFiles);
 
         ResponseEntity<GetInterfaceFiles200Response> response = controller.getInterfaceFiles(
-            null, null, null, null, null, status, null, null, null, null
-        );
+            null, null, null, null, null, status, null, null, null, null, null);
 
         assertAll(
             () -> assertEquals(HttpStatus.OK, response.getStatusCode()),

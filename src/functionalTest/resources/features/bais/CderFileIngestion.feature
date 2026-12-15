@@ -1,7 +1,7 @@
-@Opal @PO-6438 @BaisFileFixture
+@Opal @PO-6438 @JIRA-LABEL:file-handler-service @JIRA-EPIC:PO-3497 @BaisFileFixture
 Feature: CDER file ingestion
 
-  @JIRA-LABEL:file-handler-service @JIRA-EPIC:PO-3497 @JIRA-STORY:PO-7244
+  @JIRA-LABEL:file-handler-service @JIRA-EPIC:PO-3497 @JIRA-STORY:PO-7244 @JIRA-TEST-KEY:PO-11994
   Scenario: A valid CDER file is ingested
     Given the configured "Cder" file is available on bais
     When I am testing as the "opal-test@dev.platform.hmcts.net" user
@@ -19,6 +19,7 @@ Feature: CDER file ingestion
       | 1000 |
       | 5000 |
 
+  @JIRA-TEST-KEY:PO-11995
   Scenario: A duplicate CDER file is detected
     Given the configured "Cder" file has already been processed
     When the configured "Cder" file is placed on bais
@@ -29,6 +30,7 @@ Feature: CDER file ingestion
     And the configured "Cder" file no longer exists on bais
     And Fines preprocessing reuses the original result for the stored "Cder" file
 
+  @JIRA-TEST-KEY:PO-11996
   Scenario: An unsupported CDER file is ignored
     Given the configured "Cder" file has an unsupported file on bais
     When I am testing as the "opal-test@dev.platform.hmcts.net" user
@@ -37,6 +39,7 @@ Feature: CDER file ingestion
     And no "CDER" interface file is stored for the unsupported file
     And the unsupported "Cder" file remains on bais
 
+  @JIRA-TEST-KEY:PO-11997
   Scenario: Invalid CDER content is recorded as failed with its source blob
     Given the configured "Cder" file has invalid content on bais
     When I am testing as the "opal-test@dev.platform.hmcts.net" user
