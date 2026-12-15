@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
+import uk.gov.hmcts.opal.filehandler.entity.Domain;
 import uk.gov.hmcts.opal.filehandler.entity.Interface;
 import uk.gov.hmcts.opal.filehandler.entity.InterfaceFileEntity;
 import uk.gov.hmcts.opal.filehandler.entity.Status;
@@ -52,5 +53,9 @@ public interface InterfaceFilesRepository extends JpaRepository<InterfaceFileEnt
 
     boolean existsByFilestoreUuidAndSourceAndInterfaceFileIdNot(UUID filestoreUuid, Interface source,
         long interfaceFileId);
+
+    boolean existsByOpalDomainAndDomainInterfaceJobId(Domain domain, Long interfaceJobId);
+
+    Optional<InterfaceFileEntity> findFirstByTargetOrderByCreatedDatetimeDesc(Interface target);
 
 }

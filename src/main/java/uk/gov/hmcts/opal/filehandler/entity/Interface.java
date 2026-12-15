@@ -30,7 +30,8 @@ public enum Interface {
     CAPS_REPORT("capsReportBaisFileProcessorConfig", CapsReportInterfaceFileProcessorService.class, true),
     VARIANT_BANKING("variantBankingFileProcessorConfiguration", VariantBankingFileProcessorService.class, true),
     OPAL(null, InterfaceFileProcessorService.class, true),
-    VPFPO(null, null, false);
+    VPFPO(null, null, false),
+    ALLPAY_OUT(null, null, false);
 
     private final String configComponentName;
     private final Class<? extends InterfaceFileProcessorService> processorServiceClass;

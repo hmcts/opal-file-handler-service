@@ -1,0 +1,61 @@
+package uk.gov.hmcts.opal.filehandler.service.queue;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Optional;
+import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import uk.gov.hmcts.opal.filehandler.entity.Interface;
+import uk.gov.hmcts.opal.filehandler.entity.InterfaceFileEntity;
+import uk.gov.hmcts.opal.filehandler.repository.InterfaceFilesRepository;
+import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestsDto;
+
+@Service
+@Slf4j(topic = "opal.AllPayOutFileProcessorService")
+@AllArgsConstructor
+public class AllPayOutFileProcessorService {
+    private final InterfaceFilesRepository repository;
+    private final Clock clock;
+
+    @Transactional
+    void process(PaymentCardRequestsDto cardRequests) {
+        if(checkForDuplicates(cardRequests)) {
+            return;
+        }
+        String fileName = getNextFileName();
+    }
+
+    private String getNextFileName() {
+        LocalDate today = LocalDateTime.now(clock).toLocalDate();
+        Optional<InterfaceFileEntity> lastFileToday = repository
+            .findFirstByTargetOrderByCreatedDatetimeDesc(Interface.ALLPAY_OUT)
+            .filter(interfaceFile -> interfaceFile.getCreatedDatetime().toLocalDate().equals(today));
+
+        int sequenceNumber = lastFileToday.isEmpty() ?
+            0 : extractNextSequenceNumber(lastFileToday.get().getFileName());
+
+        return String.format("NC_HMCS<%s>.<%s>", today.format(DateTimeFormatter.BASIC_ISO_DATE), sequenceNumber);
+    }
+
+    private int extractNextSequenceNumber(String fileName) {
+        try {
+            return Integer.parseInt(fileName.split(".")[1]) + 1;
+        } catch (Exception e) {
+            String msg = String.format("ALLPAY_OUT file name in incorrect format: %s", fileName);
+            throw new IllegalStateException(msg, e);
+        }
+    }
+
+    private boolean checkForDuplicates(PaymentCardRequestsDto req) {
+        boolean exists = repository.existsByOpalDomainAndDomainInterfaceJobId(req.domain(), req.finesInterfaceJobId());
+        if(exists) {
+            log.info("Interface files already exist with domain: {}, interface job id: {}", req.domain(),
+                req.finesInterfaceJobId());
+        }
+        return exists;
+    }
+}

@@ -106,6 +106,9 @@ public class InterfaceFileEntity {
     @NotNull
     private Long createdBy;
 
+    @Column
+    private Long domainInterfaceJobId;
+
     public boolean hasParent() {
         return relatedInterfaceFile != null;
     }
