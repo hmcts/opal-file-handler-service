@@ -21,6 +21,7 @@ import uk.gov.hmcts.opal.filehandler.entity.Status;
 import uk.gov.hmcts.opal.filehandler.entity.Type;
 import uk.gov.hmcts.opal.filehandler.repository.InterfaceFilesRepository;
 import uk.gov.hmcts.opal.filehandler.service.blobstore.InterfaceFileBlobStoreService;
+import uk.gov.hmcts.opal.filehandler.service.generation.AllPayOutFileGenerator;
 import uk.gov.hmcts.opal.filehandler.service.queue.PaymentCardRequestQueueConsumer;
 import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestDto;
 import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestsDto;
@@ -31,6 +32,7 @@ import uk.gov.hmcts.opal.filehandler.util.StreamUtil;
 @AllArgsConstructor
 public class AllPayOutFileProcessorService implements PaymentCardRequestQueueConsumer {
     private final InterfaceFileBlobStoreService blobStoreService;
+    private final AllPayOutFileGenerator allPayOutFileGenerator;
     private final InterfaceFilesRepository repository;
     private final Clock clock;
     private final ObjectMapper objectMapper;
@@ -46,9 +48,10 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         log.info("Using new file name: {}", fileName);
 
         // Add source json to blob store and create InterfaceFile
-        InterfaceFileEntity sourceJson = createSourceJsonInterfaceFile(cardRequests, fileName);
+        InterfaceFileEntity sourceJson = createSourceJsonFile(cardRequests, fileName);
 
-        // TODO create transformed json, add to blob store, and create Interface file
+        // create transformed allpay out file, add to blob store, and create InterfaceFile
+        InterfaceFileEntity transformedFile = createTransformedFile(cardRequests, sourceJson);
 
         // TODO - PDPL logging
 
@@ -66,7 +69,30 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         return String.format("NC_HMCS%s.%s", today.format(DateTimeFormatter.BASIC_ISO_DATE), sequenceNumber);
     }
 
-    private InterfaceFileEntity createSourceJsonInterfaceFile(PaymentCardRequestsDto cardRequests, String fileName) {
+    private InterfaceFileEntity createTransformedFile(PaymentCardRequestsDto cardRequests,
+        InterfaceFileEntity sourceFile) {
+
+        byte[] allPayOutFile = allPayOutFileGenerator.generate(cardRequests.paymentCardRequests());
+        UploadToBlobstoreResult blobstoreResult = uploadToBlobstore(allPayOutFile, Type.TRANSFORMED_JSON);
+
+        InterfaceFileEntity transformedFile = InterfaceFileEntity.builder()
+            .type(Type.TRANSFORMED_JSON)
+            .fileName(sourceFile.getFileName())
+            .domainInterfaceJobId(sourceFile.getDomainInterfaceJobId())
+            .opalDomain(sourceFile.getOpalDomain())
+            .status(Status.SUCCESS) // TODO is this right ?
+            .checksum(blobstoreResult.checksum())
+            .filestoreUuid(blobstoreResult.filestoreUuid())
+            .businessUnitId(sourceFile.getBusinessUnitId())
+            .source(Interface.OPAL) // TODO is this correct ?
+            .target(Interface.ALLPAY_OUT) // TODO is this correct?
+            .relatedInterfaceFile(sourceFile)
+            .build();
+
+        return repository.save(transformedFile);
+    }
+
+    private InterfaceFileEntity createSourceJsonFile(PaymentCardRequestsDto cardRequests, String fileName) {
         UploadToBlobstoreResult blobstoreResult = uploadSourceJsonToBlobstore(cardRequests);
 
         Short[] businessUnitIds = cardRequests.paymentCardRequests().stream()
@@ -93,25 +119,32 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
     private UploadToBlobstoreResult uploadSourceJsonToBlobstore(PaymentCardRequestsDto cardRequests) {
         try {
             byte[] json = objectMapper.writeValueAsBytes(cardRequests);
-            return uploadToBlobstore(json);
+            return uploadToBlobstore(json, Type.SOURCE_JSON);
         } catch (JsonProcessingException e) {
             log.error("Error generating SOURCE_JSON file", e);
             throw new RuntimeException(e); // TODO
-        } catch (IOException e) {
-            throw new RuntimeException(e);  // TODO
         }
     }
 
-    private UploadToBlobstoreResult uploadToBlobstore(byte[] file) throws IOException {
+
+    private UploadToBlobstoreResult uploadToBlobstore(byte[] file, Type type) {
         UUID filestoreid = UUID.randomUUID();
         InputStream fileInputStream = new ByteArrayInputStream(file);
-        String checksum = StreamUtil.calculateChecksum(fileInputStream);
+        String checksum = calculateChecksum(fileInputStream, type);
         blobStoreService.uploadBaisFile(filestoreid,
             "TODO-container-name",
             fileInputStream,
             checksum,
             ProcessingFailurePolicy.PROPAGATE);
         return new UploadToBlobstoreResult(filestoreid, checksum);
+    }
+
+    private String calculateChecksum(InputStream fileInputStream, Type type) {
+        try {
+            return StreamUtil.calculateChecksum(fileInputStream);
+        } catch (IOException e) {
+            throw new IllegalStateException(String.format("Unable to calculate %s checksum", type), e);
+        }
     }
 
     record UploadToBlobstoreResult(UUID filestoreUuid, String checksum) {
