@@ -2,7 +2,7 @@
 import uk.gov.hmcts.contino.Kubectl
 import uk.gov.hmcts.contino.GradleBuilder
 
-@Library("Infrastructure@2.18.0")
+@Library("Infrastructure@2.19.0")
 
 def type = "java"
 def product = "opal"
@@ -267,15 +267,16 @@ def configureFunctionalTestBlobStorage(String valuesFile) {
     steps.echo "Configured functional-test blob storage account ${storageAccount}, containers ${requiredContainers}"
 }
 
-def configureFunctionalTestUserService(String valuesFile) {
-    Map devValues = steps.readYaml(file: valuesFile)
-    Map javaValues = devValues.java as Map
-    Map javaEnvironment = javaValues.environment as Map
-    String configuredUrl = javaEnvironment.OPAL_USER_SERVICE_API_URL?.toString()?.trim()
-    String userServiceUrl = configuredUrl?.replaceAll('/+$', '')
+def configureFunctionalTestUserService(String configuredUrl, String valuesFile) {
+    String userServiceUrl = configuredUrl?.trim()?.replaceAll('/+$', '')
 
     if (!userServiceUrl) {
-        throw new RuntimeException("Missing OPAL_USER_SERVICE_API_URL in ${valuesFile}")
+        throw new RuntimeException("Missing functional-test user-service URL in ${valuesFile}")
+    }
+    if (userServiceUrl.contains('{{') || userServiceUrl.contains('${')) {
+        throw new RuntimeException(
+                "Unresolved user-service URL in ${valuesFile}: ${userServiceUrl}"
+        )
     }
 
     env.OPAL_USER_SERVICE_API_URL = userServiceUrl
@@ -339,7 +340,7 @@ def configureStagingFunctionalTestEnvironment(String valuesFile) {
         )
     }
 
-    configureFunctionalTestUserService(valuesFile)
+    configureFunctionalTestUserService(functionalTestValues?.userServiceApiUrl?.toString(), valuesFile)
     env.OPAL_FINES_DB_OPTIONS = functionalTestValues.finesDatabaseOptions?.toString() ?: ''
     env.FUNCTIONAL_TEST_BLOB_CONTAINER_NAME = containerName
     steps.echo "Configured staging functional-test database and blob container ${containerName}"
@@ -462,7 +463,11 @@ withPipeline(type, product, component) {
             setupAzure(blobStorageAccountNamePrefix, blobStorageResourceGroup, blobStorageSftpUsers)
             configureFunctionalTestBais(blobStorageAccountNamePrefix)
             configureFunctionalTestBlobStorage(devValuesFile)
-            configureFunctionalTestUserService(devValuesFile)
+            Map devValues = steps.readYaml(file: devValuesFile)
+            configureFunctionalTestUserService(
+                    devValues.java?.environment?.OPAL_USER_SERVICE_API_URL?.toString(),
+                    devValuesFile
+            )
             configureFunctionalTestDatabase(
                     devValuesFile,
                     releaseName,
