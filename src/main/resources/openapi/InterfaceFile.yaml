@@ -448,6 +448,7 @@ components:
         - CAPS_REPORT
         - OPAL
         - VPFPO
+        - ANT_CSV
     interfaceFileTypeEnum:
       type: string
       enum:

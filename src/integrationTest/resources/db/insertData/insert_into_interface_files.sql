@@ -85,4 +85,8 @@ VALUES
     -- SOURCE_JSON included in the non-viewable results because it is a duplicate
     (20, 'CAPS_REPORT', 'OPAL', 'SOURCE_JSON',
      'FILE_HANDLER', 'caps-duplicate.json', '92be2dbd-3b37-44e0-b54d-639855ad33f7', null,
-     'DUPLICATE', CURRENT_TIMESTAMP, null, -1, ARRAY [01]);
+     'DUPLICATE', CURRENT_TIMESTAMP, null, -1, ARRAY [01]),
+
+    (21, 'ANT_CSV', 'OPAL', 'SOURCE',
+     'FILE_HANDLER', 'ant.csv', '3634baad-7ea7-4b50-9c04-ae56942b2428', null,
+     'SUCCESS', CURRENT_TIMESTAMP, null, -1, ARRAY [01]);
