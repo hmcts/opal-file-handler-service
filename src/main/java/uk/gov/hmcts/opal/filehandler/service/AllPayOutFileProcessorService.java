@@ -73,7 +73,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         InterfaceFileEntity sourceFile) {
 
         byte[] allPayOutFile = allPayOutFileGenerator.generate(cardRequests.paymentCardRequests());
-        UploadToBlobstoreResult blobstoreResult = uploadToBlobstore(allPayOutFile, Type.TRANSFORMED_JSON);
+        BlobstoreUploadResult blobstoreResult = uploadToBlobstore(allPayOutFile, Type.TRANSFORMED_JSON);
 
         InterfaceFileEntity transformedFile = InterfaceFileEntity.builder()
             .type(Type.TRANSFORMED_JSON)
@@ -84,8 +84,8 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
             .checksum(blobstoreResult.checksum())
             .filestoreUuid(blobstoreResult.filestoreUuid())
             .businessUnitId(sourceFile.getBusinessUnitId())
-            .source(Interface.OPAL) // TODO is this correct ?
-            .target(Interface.ALLPAY_OUT) // TODO is this correct?
+            .source(sourceFile.getSource()) // TODO is this correct ?
+            .target(sourceFile.getTarget()) // TODO is this correct?
             .relatedInterfaceFile(sourceFile)
             .build();
 
@@ -93,7 +93,8 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
     }
 
     private InterfaceFileEntity createSourceJsonFile(PaymentCardRequestsDto cardRequests, String fileName) {
-        UploadToBlobstoreResult blobstoreResult = uploadSourceJsonToBlobstore(cardRequests);
+        byte[] json = writeSourceJson(cardRequests);
+        BlobstoreUploadResult blobstoreResult = uploadToBlobstore(json, Type.SOURCE_JSON);
 
         Short[] businessUnitIds = cardRequests.paymentCardRequests().stream()
             .map(PaymentCardRequestDto::businessUnitId)
@@ -115,28 +116,22 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         return repository.save(sourceJson);
     }
 
-    // TODO move to another class
-    private UploadToBlobstoreResult uploadSourceJsonToBlobstore(PaymentCardRequestsDto cardRequests) {
+    private byte[] writeSourceJson(PaymentCardRequestsDto cardRequests) {
         try {
-            byte[] json = objectMapper.writeValueAsBytes(cardRequests);
-            return uploadToBlobstore(json, Type.SOURCE_JSON);
+            return objectMapper.writeValueAsBytes(cardRequests);
         } catch (JsonProcessingException e) {
             log.error("Error generating SOURCE_JSON file", e);
             throw new RuntimeException(e); // TODO
         }
     }
 
-
-    private UploadToBlobstoreResult uploadToBlobstore(byte[] file, Type type) {
-        UUID filestoreid = UUID.randomUUID();
+    private BlobstoreUploadResult uploadToBlobstore(byte[] file, Type type) {
+        UUID filestoreUuid = UUID.randomUUID();
         InputStream fileInputStream = new ByteArrayInputStream(file);
         String checksum = calculateChecksum(fileInputStream, type);
-        blobStoreService.uploadBaisFile(filestoreid,
-            "TODO-container-name",
-            fileInputStream,
-            checksum,
+        blobStoreService.uploadBaisFile(filestoreUuid, "TODO-container-name", fileInputStream, checksum,
             ProcessingFailurePolicy.PROPAGATE);
-        return new UploadToBlobstoreResult(filestoreid, checksum);
+        return new BlobstoreUploadResult(filestoreUuid, checksum);
     }
 
     private String calculateChecksum(InputStream fileInputStream, Type type) {
@@ -146,11 +141,6 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
             throw new IllegalStateException(String.format("Unable to calculate %s checksum", type), e);
         }
     }
-
-    record UploadToBlobstoreResult(UUID filestoreUuid, String checksum) {
-    }
-
-    //  TODO - end of code to move to another class
 
     private int getNextSequenceNumber(String fileName) {
         try {
@@ -171,5 +161,8 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
                 req.finesInterfaceJobId());
         }
         return exists;
+    }
+
+    record BlobstoreUploadResult(UUID filestoreUuid, String checksum) {
     }
 }
