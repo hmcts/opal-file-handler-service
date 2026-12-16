@@ -22,7 +22,7 @@ import uk.gov.hmcts.opal.filehandler.util.QueueUtil;
 @Slf4j(topic = "PaymentCardRequestQueueListener")
 public class PaymentCardRequestQueueListener {
     private final ObjectMapper objectMapper;
-    private final AllPayOutFileProcessorService allPayOutFileProcessor;
+    private final PaymentCardRequestQueueConsumer consumer;
 
     @JmsListener(
         destination = "${opal.common.service-bus.queues.TODO}",
@@ -32,7 +32,7 @@ public class PaymentCardRequestQueueListener {
     public void onMessage(Message message) throws JMSException {
         String messagePayload = QueueUtil.getMessageAsString(message);
         PaymentCardRequestsDto cardRequests = parsePayload(messagePayload);
-        allPayOutFileProcessor.process(cardRequests);
+        consumer.process(cardRequests);
         message.acknowledge();
     }
 
