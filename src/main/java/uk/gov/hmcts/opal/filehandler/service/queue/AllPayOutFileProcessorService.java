@@ -1,36 +1,60 @@
 package uk.gov.hmcts.opal.filehandler.service.queue;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.filehandler.entity.Interface;
 import uk.gov.hmcts.opal.filehandler.entity.InterfaceFileEntity;
+import uk.gov.hmcts.opal.filehandler.entity.Status;
+import uk.gov.hmcts.opal.filehandler.entity.Type;
 import uk.gov.hmcts.opal.filehandler.repository.InterfaceFilesRepository;
+import uk.gov.hmcts.opal.filehandler.service.ProcessingFailurePolicy;
+import uk.gov.hmcts.opal.filehandler.service.blobstore.InterfaceFileBlobStoreService;
+import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestDto;
 import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestsDto;
+import uk.gov.hmcts.opal.filehandler.util.StreamUtil;
 
 @Service
 @Slf4j(topic = "opal.AllPayOutFileProcessorService")
 @AllArgsConstructor
 public class AllPayOutFileProcessorService {
+    private final InterfaceFileBlobStoreService blobStoreService;
     private final InterfaceFilesRepository repository;
     private final Clock clock;
+    private final ObjectMapper objectMapper;
 
     @Transactional
     void process(PaymentCardRequestsDto cardRequests) {
         if(checkForDuplicates(cardRequests)) {
             return;
         }
-        String fileName = getNextFileName();
+        // Generate file name
+        String fileName = generateFileName();
         log.info("Using new file name: {}", fileName);
+
+        // Add source json to blob store and create InterfaceFile
+        InterfaceFileEntity sourceJson = createSourceJsonInterfaceFile(cardRequests, fileName);
+
+        // TODO create transformed json, add to blob store, and create Interface file
+
+        // TODO - PDPL logging
+
+        // TODO - upload generated file to BAIS using BaisSftpClient - SFTP user = Libra_Allpay_Upload
     }
 
-    private String getNextFileName() {
+    private String generateFileName() {
         LocalDate today = LocalDateTime.now(clock).toLocalDate();
         Optional<InterfaceFileEntity> latestFileToday = repository
             .findFirstByTargetOrderByCreatedDatetimeDesc(Interface.ALLPAY_OUT)
@@ -40,6 +64,59 @@ public class AllPayOutFileProcessorService {
 
         return String.format("NC_HMCS%s.%s", today.format(DateTimeFormatter.BASIC_ISO_DATE), sequenceNumber);
     }
+
+    private InterfaceFileEntity createSourceJsonInterfaceFile(PaymentCardRequestsDto cardRequests, String fileName) {
+        UploadToBlobstoreResult blobstoreResult = uploadSourceJsonToBlobstore(cardRequests);
+
+        Short[] businessUnitIds = cardRequests.paymentCardRequests().stream()
+            .map(PaymentCardRequestDto::businessUnitId)
+            .toArray(Short[]::new);
+
+        InterfaceFileEntity sourceJson = InterfaceFileEntity.builder()
+            .type(Type.SOURCE_JSON)
+            .fileName(fileName)
+            .domainInterfaceJobId(cardRequests.finesInterfaceJobId())
+            .opalDomain(cardRequests.domain())
+            .status(Status.SUCCESS) // TODO is this right ?
+            .checksum(blobstoreResult.checksum())
+            .filestoreUuid(blobstoreResult.filestoreUuid())
+            .businessUnitId(businessUnitIds)
+            .source(Interface.OPAL) // TODO is this correct ?
+            .target(Interface.ALLPAY_OUT) // TODO is this correct?
+            .build();
+
+        return repository.save(sourceJson);
+    }
+
+    // TODO move to another class
+    private UploadToBlobstoreResult uploadSourceJsonToBlobstore(PaymentCardRequestsDto cardRequests) {
+        try {
+            byte[] json = objectMapper.writeValueAsBytes(cardRequests);
+            return uploadToBlobstore(json);
+        } catch (JsonProcessingException e) {
+            log.error("Error generating SOURCE_JSON file", e);
+            throw new RuntimeException(e); // TODO
+        } catch (IOException e) {
+            throw new RuntimeException(e);  // TODO
+        }
+    }
+
+    private UploadToBlobstoreResult uploadToBlobstore(byte[] file) throws IOException {
+        UUID filestoreid = UUID.randomUUID();
+        InputStream fileInputStream = new ByteArrayInputStream(file);
+        String checksum = StreamUtil.calculateChecksum(fileInputStream);
+        blobStoreService.uploadBaisFile(filestoreid,
+            "TODO-container-name",
+            fileInputStream,
+            checksum,
+            ProcessingFailurePolicy.PROPAGATE);
+        return new UploadToBlobstoreResult(filestoreid, checksum);
+    }
+
+    record UploadToBlobstoreResult(UUID filestoreUuid, String checksum) {
+    }
+
+    //  TODO - end of code to move to another class
 
     private int getNextSequenceNumber(String fileName) {
         try {
