@@ -27,6 +27,7 @@ public class AllPayOutFileProcessorService {
             return;
         }
         String fileName = getNextFileName();
+        log.info("Using new file name: {}", fileName);
     }
 
     private String getNextFileName() {
@@ -37,15 +38,17 @@ public class AllPayOutFileProcessorService {
 
         int sequenceNumber = latestFileToday.isEmpty() ? 0 : getNextSequenceNumber(latestFileToday.get().getFileName());
 
-        return String.format("NC_HMCS<%s>.<%s>", today.format(DateTimeFormatter.BASIC_ISO_DATE), sequenceNumber);
+        return String.format("NC_HMCS%s.%s", today.format(DateTimeFormatter.BASIC_ISO_DATE), sequenceNumber);
     }
 
     private int getNextSequenceNumber(String fileName) {
         try {
+            log.info("Extracting next ALLPAY_OUT file sequence number from file name: {}", fileName);
             String suffix = fileName.split(".")[1];
             return Integer.parseInt(suffix) + 1;
         } catch (Exception e) {
             String msg = String.format("ALLPAY_OUT file name in incorrect format: %s", fileName);
+            log.error(msg, e);
             throw new IllegalStateException(msg, e);
         }
     }
@@ -53,7 +56,7 @@ public class AllPayOutFileProcessorService {
     private boolean checkForDuplicates(PaymentCardRequestsDto req) {
         boolean exists = repository.existsByOpalDomainAndDomainInterfaceJobId(req.domain(), req.finesInterfaceJobId());
         if(exists) {
-            log.info("Interface files already exist with domain: {}, interface job id: {}", req.domain(),
+            log.warn("Interface files already exist with domain: {}, interface job id: {}", req.domain(),
                 req.finesInterfaceJobId());
         }
         return exists;
