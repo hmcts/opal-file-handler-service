@@ -29,14 +29,15 @@ import uk.gov.hmcts.opal.filehandler.util.StreamUtil;
 @Service
 @Slf4j(topic = "opal.AllPayOutFileProcessorService")
 @AllArgsConstructor
-public class AllPayOutFileProcessorService {
+public class AllPayOutFileProcessorService implements PaymentCardRequestQueueConsumer {
     private final InterfaceFileBlobStoreService blobStoreService;
     private final InterfaceFilesRepository repository;
     private final Clock clock;
     private final ObjectMapper objectMapper;
 
+    @Override
     @Transactional
-    void process(PaymentCardRequestsDto cardRequests) {
+    public void process(PaymentCardRequestsDto cardRequests) {
         if(checkForDuplicates(cardRequests)) {
             return;
         }
