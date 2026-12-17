@@ -54,6 +54,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
 
         // create transformed allpay out file, add to blob store, and create InterfaceFile
         InterfaceFileEntity transformedFile = createTransformedFile(cardRequests, sourceJson);
+        // TODO clean up blobs if anything else fails and we are rolling back.
 
         // TODO - PDPL logging
 
