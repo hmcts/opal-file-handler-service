@@ -10,7 +10,7 @@ import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestsD
 @Component
 @RequiredArgsConstructor
 @Slf4j(topic = "opal.AllPaySourceJsonFileGeneratorImpl")
-public class AllPaySourceJsonFileGeneratorImpl implements AllPayOutFileGenerator {
+public class AllPaySourceJsonFileGeneratorImpl implements AllPaySourceJsonFileGenerator{
     private final ObjectMapper objectMapper;
 
     @Override
