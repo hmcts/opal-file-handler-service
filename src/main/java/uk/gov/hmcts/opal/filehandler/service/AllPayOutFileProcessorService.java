@@ -18,6 +18,7 @@ import uk.gov.hmcts.opal.filehandler.service.blobstore.AllPayBlobStoreService;
 import uk.gov.hmcts.opal.filehandler.service.blobstore.BlobStoreUploadResult;
 import uk.gov.hmcts.opal.filehandler.service.generation.AllPayOutFileGenerator;
 import uk.gov.hmcts.opal.filehandler.service.generation.AllPaySourceJsonFileGenerator;
+import uk.gov.hmcts.opal.filehandler.service.pdpl.AllPayOutPdplLoggingService;
 import uk.gov.hmcts.opal.filehandler.service.queue.PaymentCardRequestQueueConsumer;
 import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestDto;
 import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestsDto;
@@ -35,8 +36,11 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
     private final AllPayBlobStoreService blobStoreService;
     private final AllPayOutFileGenerator allPayOutFileGenerator;
     private final AllPaySourceJsonFileGenerator sourceJsonFileGenerator;
+    private final AllPayOutPdplLoggingService pdplLoggingService;
     private final InterfaceFilesRepository repository;
     private final Clock clock;
+
+    private static final long CREATOR_ID = -1L; // TODO what should this be ?
 
     @Override
     @Transactional
@@ -56,7 +60,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         InterfaceFileEntity transformedFile = createTransformedFile(cardRequests, sourceJson);
         // TODO clean up blobs if anything else fails and we are rolling back.
 
-        // TODO - PDPL logging
+        // TODO PDPL logging
 
         // TODO - upload generated file to BAIS using BaisSftpClient - SFTP user = Libra_Allpay_Upload
     }
@@ -90,6 +94,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
             .source(sourceFile.getSource()) // TODO is this correct ?
             .target(sourceFile.getTarget()) // TODO is this correct?
             .relatedInterfaceFile(sourceFile)
+            .createdBy(CREATOR_ID)
             .build();
 
         return repository.save(transformedFile);
@@ -114,6 +119,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
             .businessUnitId(businessUnitIds)
             .source(Interface.OPAL) // TODO is this correct ?
             .target(Interface.ALLPAY_OUT) // TODO is this correct?
+            .createdBy(CREATOR_ID)
             .build();
 
         return repository.save(sourceJson);
