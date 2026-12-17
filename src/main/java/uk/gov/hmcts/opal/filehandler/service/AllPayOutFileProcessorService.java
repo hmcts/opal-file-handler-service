@@ -25,6 +25,12 @@ import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestsD
 @Service
 @Slf4j(topic = "opal.AllPayOutFileProcessorService")
 @AllArgsConstructor
+/**
+ * Note this does not inherit from or reuse the existing extraction services due to the desired behaviour
+ * being different for ALLPAY_OUT - for example on failure here we roll back the entire transaction and
+ * exit, compared to processing of other files that sets the status to FAILED. Also in the case of duplicates
+ * we exit, compared to writing rows in the database with a status of DUPLICATE.
+ */
 public class AllPayOutFileProcessorService implements PaymentCardRequestQueueConsumer {
     private final AllPayBlobStoreService blobStoreService;
     private final AllPayOutFileGenerator allPayOutFileGenerator;
@@ -35,6 +41,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
     @Override
     @Transactional
     public void process(PaymentCardRequestsDto cardRequests) {
+        // TODO double check on whether specific exceptions need to be thrown for retry
         if(checkForDuplicates(cardRequests)) {
             return;
         }
