@@ -1,8 +1,7 @@
 package uk.gov.hmcts.opal.filehandler.service.generation;
 
-import java.util.List;
-import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestDto;
+import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestsDto;
 
 public interface AllPayOutFileGenerator {
-    byte[] generate(List<PaymentCardRequestDto> cardRequests);
+    byte[] generate(PaymentCardRequestsDto cardRequests);
 }

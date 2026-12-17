@@ -1,7 +1,5 @@
 package uk.gov.hmcts.opal.filehandler.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -22,6 +20,7 @@ import uk.gov.hmcts.opal.filehandler.entity.Type;
 import uk.gov.hmcts.opal.filehandler.repository.InterfaceFilesRepository;
 import uk.gov.hmcts.opal.filehandler.service.blobstore.InterfaceFileBlobStoreService;
 import uk.gov.hmcts.opal.filehandler.service.generation.AllPayOutFileGenerator;
+import uk.gov.hmcts.opal.filehandler.service.generation.AllPaySourceJsonFileGenerator;
 import uk.gov.hmcts.opal.filehandler.service.queue.PaymentCardRequestQueueConsumer;
 import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestDto;
 import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestsDto;
@@ -33,9 +32,9 @@ import uk.gov.hmcts.opal.filehandler.util.StreamUtil;
 public class AllPayOutFileProcessorService implements PaymentCardRequestQueueConsumer {
     private final InterfaceFileBlobStoreService blobStoreService;
     private final AllPayOutFileGenerator allPayOutFileGenerator;
+    private final AllPaySourceJsonFileGenerator sourceJsonFileGenerator;
     private final InterfaceFilesRepository repository;
     private final Clock clock;
-    private final ObjectMapper objectMapper;
 
     @Override
     @Transactional
@@ -72,7 +71,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
     private InterfaceFileEntity createTransformedFile(PaymentCardRequestsDto cardRequests,
         InterfaceFileEntity sourceFile) {
 
-        byte[] allPayOutFile = allPayOutFileGenerator.generate(cardRequests.paymentCardRequests());
+        byte[] allPayOutFile = allPayOutFileGenerator.generate(cardRequests);
         BlobstoreUploadResult blobstoreResult = uploadToBlobstore(allPayOutFile, Type.TRANSFORMED_JSON);
 
         InterfaceFileEntity transformedFile = InterfaceFileEntity.builder()
@@ -93,7 +92,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
     }
 
     private InterfaceFileEntity createSourceJsonFile(PaymentCardRequestsDto cardRequests, String fileName) {
-        byte[] json = writeSourceJson(cardRequests);
+        byte[] json = sourceJsonFileGenerator.generate(cardRequests);
         BlobstoreUploadResult blobstoreResult = uploadToBlobstore(json, Type.SOURCE_JSON);
 
         Short[] businessUnitIds = cardRequests.paymentCardRequests().stream()
@@ -114,15 +113,6 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
             .build();
 
         return repository.save(sourceJson);
-    }
-
-    private byte[] writeSourceJson(PaymentCardRequestsDto cardRequests) {
-        try {
-            return objectMapper.writeValueAsBytes(cardRequests);
-        } catch (JsonProcessingException e) {
-            log.error("Error generating SOURCE_JSON file", e);
-            throw new RuntimeException(e); // TODO
-        }
     }
 
     private BlobstoreUploadResult uploadToBlobstore(byte[] file, Type type) {
