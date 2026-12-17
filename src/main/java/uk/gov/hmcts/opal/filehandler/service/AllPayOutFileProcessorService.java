@@ -1,14 +1,10 @@
 package uk.gov.hmcts.opal.filehandler.service;
 
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
-import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -18,19 +14,19 @@ import uk.gov.hmcts.opal.filehandler.entity.InterfaceFileEntity;
 import uk.gov.hmcts.opal.filehandler.entity.Status;
 import uk.gov.hmcts.opal.filehandler.entity.Type;
 import uk.gov.hmcts.opal.filehandler.repository.InterfaceFilesRepository;
-import uk.gov.hmcts.opal.filehandler.service.blobstore.InterfaceFileBlobStoreService;
+import uk.gov.hmcts.opal.filehandler.service.blobstore.AllPayBlobStoreService;
+import uk.gov.hmcts.opal.filehandler.service.blobstore.BlobStoreUploadResult;
 import uk.gov.hmcts.opal.filehandler.service.generation.AllPayOutFileGenerator;
 import uk.gov.hmcts.opal.filehandler.service.generation.AllPaySourceJsonFileGenerator;
 import uk.gov.hmcts.opal.filehandler.service.queue.PaymentCardRequestQueueConsumer;
 import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestDto;
 import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestsDto;
-import uk.gov.hmcts.opal.filehandler.util.StreamUtil;
 
 @Service
 @Slf4j(topic = "opal.AllPayOutFileProcessorService")
 @AllArgsConstructor
 public class AllPayOutFileProcessorService implements PaymentCardRequestQueueConsumer {
-    private final InterfaceFileBlobStoreService blobStoreService;
+    private final AllPayBlobStoreService blobStoreService;
     private final AllPayOutFileGenerator allPayOutFileGenerator;
     private final AllPaySourceJsonFileGenerator sourceJsonFileGenerator;
     private final InterfaceFilesRepository repository;
@@ -72,7 +68,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         InterfaceFileEntity sourceFile) {
 
         byte[] allPayOutFile = allPayOutFileGenerator.generate(cardRequests);
-        BlobstoreUploadResult blobstoreResult = uploadToBlobstore(allPayOutFile, Type.TRANSFORMED_JSON);
+        BlobStoreUploadResult blobstoreResult = blobStoreService.uploadToBlobstore(allPayOutFile, Type.TRANSFORMED_JSON);
 
         InterfaceFileEntity transformedFile = InterfaceFileEntity.builder()
             .type(Type.TRANSFORMED_JSON)
@@ -93,7 +89,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
 
     private InterfaceFileEntity createSourceJsonFile(PaymentCardRequestsDto cardRequests, String fileName) {
         byte[] json = sourceJsonFileGenerator.generate(cardRequests);
-        BlobstoreUploadResult blobstoreResult = uploadToBlobstore(json, Type.SOURCE_JSON);
+        BlobStoreUploadResult blobstoreResult = blobStoreService.uploadToBlobstore(json, Type.SOURCE_JSON);
 
         Short[] businessUnitIds = cardRequests.paymentCardRequests().stream()
             .map(PaymentCardRequestDto::businessUnitId)
@@ -115,23 +111,6 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         return repository.save(sourceJson);
     }
 
-    private BlobstoreUploadResult uploadToBlobstore(byte[] file, Type type) {
-        UUID filestoreUuid = UUID.randomUUID();
-        InputStream fileInputStream = new ByteArrayInputStream(file);
-        String checksum = calculateChecksum(fileInputStream, type);
-        blobStoreService.uploadBaisFile(filestoreUuid, "TODO-container-name", fileInputStream, checksum,
-            ProcessingFailurePolicy.PROPAGATE);
-        return new BlobstoreUploadResult(filestoreUuid, checksum);
-    }
-
-    private String calculateChecksum(InputStream fileInputStream, Type type) {
-        try {
-            return StreamUtil.calculateChecksum(fileInputStream);
-        } catch (IOException e) {
-            throw new IllegalStateException(String.format("Unable to calculate %s checksum", type), e);
-        }
-    }
-
     private int getNextSequenceNumber(String fileName) {
         try {
             log.info("Extracting next ALLPAY_OUT file sequence number from file name: {}", fileName);
@@ -151,8 +130,5 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
                 req.finesInterfaceJobId());
         }
         return exists;
-    }
-
-    record BlobstoreUploadResult(UUID filestoreUuid, String checksum) {
     }
 }
