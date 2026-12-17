@@ -1,6 +1,7 @@
 package uk.gov.hmcts.opal.filehandler.service.generation;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestDto;
@@ -22,10 +23,11 @@ public class AllPayOutFileGeneratorImpl implements AllPayOutFileGenerator {
 
 
     @Override
-    public byte[] generate(PaymentCardRequestsDto cardRequests) {
+    public byte[] generate(PaymentCardRequestsDto request) {
         StringBuilder builder = new StringBuilder();
 
-        for (PaymentCardRequestDto cardRequest: cardRequests.paymentCardRequests()) {
+        List<PaymentCardRequestDto> cardRequests = request.paymentCardRequests();
+        for (PaymentCardRequestDto cardRequest: cardRequests) {
             builder.append(createField(cardRequest.allpayClientCode(), FieldLengths.ALLPAY_CLIENT_CODE));
             builder.append(createField(cardRequest.accountNumber(), FieldLengths.ACCOUNT_NO));
             builder.append(createField(cardRequest.debtorTitleInitials(), FieldLengths.DEBTOR_TITLE_AND_INITIALS));
