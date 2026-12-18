@@ -58,6 +58,10 @@ def xmlSchemasToGenerate = [
     pacsTtp: [
         xsd        : 'src/main/resources/xsd/pacs-tpp-schedule-v0.0d.xsd',
         packageName: 'uk.gov.hmcts.opal.filehandler.generated.pacs'
+    ],
+    fixedPenaltyProxy: [
+        xsd:         'src/main/resources/xsd/DCA-Libra-FixedPenaltyProxySchema-v0-3c.xsd',
+        packageName: 'uk.gov.hmcts.opal.filehandler.generated.vpfpo'
     ]
 ]
 
