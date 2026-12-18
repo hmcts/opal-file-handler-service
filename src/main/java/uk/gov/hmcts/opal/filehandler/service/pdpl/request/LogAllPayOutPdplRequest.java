@@ -5,7 +5,6 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
-import uk.gov.hmcts.opal.filehandler.entity.PdplIdentifierType;
 
 @RequiredArgsConstructor
 @Builder
@@ -21,9 +20,9 @@ public class LogAllPayOutPdplRequest {
     @RequiredArgsConstructor
     @Builder
     @Getter
-    public class AllPayDebtor {
+    public static class AllPayDebtor {
         @NonNull
-        private final PdplIdentifierType type; // TODO this is implementation bleed
+        private final String type;
         @NonNull
         private final String name;
     }

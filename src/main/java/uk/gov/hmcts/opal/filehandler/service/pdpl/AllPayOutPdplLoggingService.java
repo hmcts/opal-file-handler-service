@@ -20,13 +20,13 @@ import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 @RequiredArgsConstructor
 @Slf4j(topic = "opal.filehandler.AllPayOutPdplLoggingService")
 public class AllPayOutPdplLoggingService {
-    // TODO this could possibly be refactored to share code with the InterfaceFilesPdplLoggingService
     private final Clock clock;
     private final LoggingService loggingService;
-    private static final String BUSINESS_IDENTIFIER = "ALLPAY OUT Interface file - upload";
+    private static final String BUSINESS_IDENTIFIER = "AllPay_OUT Interface file - upload";
+    private static final String DEFENDANT = "DEFENDANT";
 
     public void logPdpl(LogAllPayOutPdplRequest request) {
-        ParticipantIdentifier recipient = ParticipantIdentifier.builder() // TODO what is this ?
+        ParticipantIdentifier recipient = ParticipantIdentifier.builder()
             .identifier(null)
             .type(null)
             .build();
@@ -41,7 +41,8 @@ public class AllPayOutPdplLoggingService {
                 PdplIdentifierType.FILE_HANDLER_INTERFACE_FILE));
 
         List<ParticipantIdentifier> debtors = request.getDebtors().stream()
-            .map(debtor -> new ParticipantIdentifier(debtor.getName(), debtor.getType()))
+            .map(debtor -> new ParticipantIdentifier(debtor.getName(), debtor.getType() == DEFENDANT
+                ? PdplIdentifierType.DEFENDANT : PdplIdentifierType.PARENT_GUARDIAN))
             .collect(Collectors.toUnmodifiableList());
         individuals.addAll(debtors);
 

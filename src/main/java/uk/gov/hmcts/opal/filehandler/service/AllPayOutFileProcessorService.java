@@ -4,7 +4,9 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -19,6 +21,8 @@ import uk.gov.hmcts.opal.filehandler.service.blobstore.BlobStoreUploadResult;
 import uk.gov.hmcts.opal.filehandler.service.generation.AllPayOutFileGenerator;
 import uk.gov.hmcts.opal.filehandler.service.generation.AllPaySourceJsonFileGenerator;
 import uk.gov.hmcts.opal.filehandler.service.pdpl.AllPayOutPdplLoggingService;
+import uk.gov.hmcts.opal.filehandler.service.pdpl.request.LogAllPayOutPdplRequest;
+import uk.gov.hmcts.opal.filehandler.service.pdpl.request.LogAllPayOutPdplRequest.AllPayDebtor;
 import uk.gov.hmcts.opal.filehandler.service.queue.PaymentCardRequestQueueConsumer;
 import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestDto;
 import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestsDto;
@@ -58,11 +62,20 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
 
         // create transformed allpay out file, add to blob store, and create InterfaceFile
         InterfaceFileEntity transformedFile = createTransformedFile(cardRequests, sourceJson);
-        // TODO clean up blobs if anything else fails and we are rolling back.
 
-        // TODO PDPL logging
+        // PDPL logging
+        logPdpl(transformedFile.getInterfaceFileId(), cardRequests);
 
         // TODO - upload generated file to BAIS using BaisSftpClient - SFTP user = Libra_Allpay_Upload
+    }
+
+    private void logPdpl(Long transformedInterfaceFileId, PaymentCardRequestsDto cardRequests)  {
+        List<AllPayDebtor> debtors = cardRequests.paymentCardRequests().stream()
+            .map(cardRequest ->
+                new AllPayDebtor(cardRequest.debtorAssociationType(), cardRequest.debtorName()))
+            .collect(Collectors.toUnmodifiableList());
+
+        pdplLoggingService.logPdpl(new LogAllPayOutPdplRequest(transformedInterfaceFileId, CREATOR_ID, debtors));
     }
 
     private String generateFileName() {

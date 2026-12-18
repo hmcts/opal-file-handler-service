@@ -23,8 +23,6 @@ public class AllPayBlobStoreService {
         String checksum = calculateChecksum(fileInputStream, type);
         blobStoreService.uploadBaisFile(filestoreUuid, "TODO-container-name", fileInputStream, checksum,
             ProcessingFailurePolicy.PROPAGATE);
-        // TODO could do PDPL logging here - then is done for both uploads in one place
-        // (unless we are going to do a clever rollback thing where we delete the first file if the second one fails)
         return new BlobStoreUploadResult(filestoreUuid, checksum);
     }
 
