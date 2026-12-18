@@ -197,6 +197,9 @@ opal:
         source: BTECKOH
         target: OPAL
         sftp-username: ${BAIS_SFTP_BTECKOH_USERNAME:}
+      allpay-out:
+        container-name: ${ALLPAY_AZURE_STORAGE_CONTAINER:allpay-out}
+        sftp-username: ${BAIS_SFTP_ALLPAY_OUT_USERNAME:}
       bailiffs:
         jacobs:
           container-name: ${JACOBS_AZURE_STORAGE_CONTAINER:jacobs}

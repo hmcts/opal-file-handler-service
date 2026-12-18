@@ -11,6 +11,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import uk.gov.hmcts.opal.filehandler.config.AllPayOutBaisFileProcessorConfiguration;
 import uk.gov.hmcts.opal.filehandler.entity.Interface;
 import uk.gov.hmcts.opal.filehandler.entity.InterfaceFileEntity;
 import uk.gov.hmcts.opal.filehandler.entity.Status;
@@ -38,6 +39,7 @@ import uk.gov.hmcts.opal.filehandler.util.BaisSftpClient;
  * we exit, instead of writing a row to the database with a status of DUPLICATE.
  */
 public class AllPayOutFileProcessorService implements PaymentCardRequestQueueConsumer {
+    private final AllPayOutBaisFileProcessorConfiguration config;
     private final AllPayBlobStoreService blobStoreService;
     private final AllPayOutFileGenerator allPayOutFileGenerator;
     private final AllPaySourceJsonFileGenerator sourceJsonFileGenerator;
@@ -157,8 +159,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
     }
 
     private void uploadFileToBais(String fileName, byte[] file) {
-        // TODO SFTP user = Libra_Allpay_Upload
-        baisSftpClient.uploadFile("TODO-user-name", fileName, file);
+        baisSftpClient.uploadFile(config.getSftpUsername(), fileName, file);
     }
 
     private record CreateAndUploadFileResult(InterfaceFileEntity interfaceFile, byte[] rawFile){}
