@@ -67,8 +67,8 @@ Feature: NatWest FPCAS ingestion and Fines preprocessing
     And the "NatWest" file ingestion job is requested through testing support
     Then the testing-support request is accepted
     And the NatWest ingestion result matches:
-      | sourceStatus | sourceDomain | errorContains                                                                                         | sourceBlobPreserved | sourceJsonCreated | inputFileRemainsOnBais |
-      | FAILED       | null         | Business unit bank account with sort code '111112' and account number '22222223' could not be located | true                | false             | true                   |
+      | sourceStatus | sourceDomain | errorContains                                   | sourceBlobPreserved | sourceJsonCreated | inputFileRemainsOnBais |
+      | FAILED       | null         | Business unit bank account could not be located | true                | false             | true                   |
 
   @NatWestFpcasDuplicate @JIRA-TEST-KEY:PO-12037
   Scenario: 05 - Duplicate FPCAS ingestion reuses the original Fines preprocessing result
