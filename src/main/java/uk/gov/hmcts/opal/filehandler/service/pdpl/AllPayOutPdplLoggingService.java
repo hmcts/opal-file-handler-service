@@ -32,16 +32,16 @@ public class AllPayOutPdplLoggingService {
             .build();
 
         ParticipantIdentifier createdBy = ParticipantIdentifier.builder()
-            .identifier(request.getCreatorId().toString())
+            .identifier(request.creatorId().toString())
             .type(PdplIdentifierType.OPAL_USER_ID)
             .build();
 
         List<ParticipantIdentifier> individuals = new ArrayList<>();
-        individuals.add(new ParticipantIdentifier(request.getInterfaceFileId().toString(),
+        individuals.add(new ParticipantIdentifier(request.interfaceFileId().toString(),
                 PdplIdentifierType.FILE_HANDLER_INTERFACE_FILE));
 
-        List<ParticipantIdentifier> debtors = request.getDebtors().stream()
-            .map(debtor -> new ParticipantIdentifier(debtor.getName(), debtor.getType() == DEFENDANT
+        List<ParticipantIdentifier> debtors = request.debtors().stream()
+            .map(debtor -> new ParticipantIdentifier(debtor.name(), debtor.type() == DEFENDANT
                 ? PdplIdentifierType.DEFENDANT : PdplIdentifierType.PARENT_GUARDIAN))
             .collect(Collectors.toUnmodifiableList());
         individuals.addAll(debtors);
