@@ -1,6 +1,8 @@
 ---
 name: Check for duplicate Flyway scripts
 on:
+  merge_group:
+    types: [checks_requested]
   pull_request:
     types:
       - opened
@@ -12,7 +14,7 @@ permissions:
   contents: write
   pull-requests: write
 concurrency:
-  group: flyway-dupe-checker-${{ github.event.pull_request.number }}
+  group: flyway-dupe-checker-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   check:
@@ -20,26 +22,26 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.ref || github.sha }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           fetch-depth: 0
       - name: Select Flyway migration update mode
         id: flyway_mode
         run: |
-          if jq -e 'any(.pull_request.labels[]; .name == "disable_migration_update")' "$GITHUB_EVENT_PATH" >/dev/null; then
+          if [ "$GITHUB_EVENT_NAME" = "merge_group" ] || jq -e 'any(.pull_request.labels[]; .name == "disable_migration_update")' "$GITHUB_EVENT_PATH" >/dev/null; then
             echo "mode=check-only" >> "$GITHUB_OUTPUT"
           else
             echo "mode=auto-update" >> "$GITHUB_OUTPUT"
           fi
       - name: Fetch master
-        run: git fetch "https://github.com/${{ github.event.pull_request.base.repo.full_name }}.git" master:refs/remotes/origin/master
+        run: git fetch "https://github.com/${{ github.event.pull_request.base.repo.full_name || github.repository }}.git" master:refs/remotes/origin/master
       - name: Reject changes to existing master Flyway migrations
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: node bin/ci/flyway-master-check.cjs
       - name: Reject automatic Flyway migration updates from forks
-        if: steps.flyway_mode.outputs.mode == 'auto-update' && github.event.pull_request.head.repo.full_name != github.repository
+        if: github.event_name == 'pull_request' && steps.flyway_mode.outputs.mode == 'auto-update' && github.event.pull_request.head.repo.full_name != github.repository
         run: |
           echo "Automatic Flyway migration updates are supported only for same-repository pull requests. Add the disable_migration_update label to run duplicate detection without automatic renaming." >&2
           exit 1
@@ -54,7 +56,7 @@ jobs:
             echo "renamed=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Commit Flyway migration renames
-        if: steps.flyway_changes.outputs.renamed == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+        if: github.event_name == 'pull_request' && steps.flyway_changes.outputs.renamed == 'true' && github.event.pull_request.head.repo.full_name == github.repository
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -62,7 +64,7 @@ jobs:
           git commit -m "chore: bump flyway migration versions"
           git push
       - name: Comment on renamed Flyway migrations
-        if: steps.flyway_changes.outputs.renamed == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+        if: github.event_name == 'pull_request' && steps.flyway_changes.outputs.renamed == 'true' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
