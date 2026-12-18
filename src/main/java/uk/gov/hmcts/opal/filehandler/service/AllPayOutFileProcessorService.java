@@ -51,8 +51,8 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         }
 
         String fileName = generateFileName();
-        InterfaceFileEntity sourceJson = createAndUploadSourceJsonFile(cardRequests, fileName);
-        CreateAndUploadFileResult transformedFile = createAndUploadTransformedFile(cardRequests, sourceJson);
+        InterfaceFileEntity sourceJson = createJsonFile(cardRequests, fileName);
+        CreateAndUploadFileResult transformedFile = createTransformedFile(cardRequests, sourceJson);
         logPdpl(transformedFile.interfaceFile().getInterfaceFileId(), cardRequests);
         uploadFileToBais(fileName, transformedFile.rawFile());
     }
@@ -79,7 +79,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         return fileName;
     }
 
-    private CreateAndUploadFileResult createAndUploadTransformedFile(PaymentCardRequestsDto cardRequests,
+    private CreateAndUploadFileResult createTransformedFile(PaymentCardRequestsDto cardRequests,
         InterfaceFileEntity sourceFile) {
 
         try {
@@ -107,7 +107,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         }
     }
 
-    private InterfaceFileEntity createAndUploadSourceJsonFile(PaymentCardRequestsDto cardRequests, String fileName) {
+    private InterfaceFileEntity createJsonFile(PaymentCardRequestsDto cardRequests, String fileName) {
         try {
             byte[] json = sourceJsonFileGenerator.generate(cardRequests);
 
