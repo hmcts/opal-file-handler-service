@@ -53,17 +53,10 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         if(checkForDuplicates(cardRequests)) {
             return;
         }
-        // Generate file name
+
         String fileName = generateFileName();
-        log.info("Using new file name: {}", fileName);
-
-        // Add source json to blob store and create InterfaceFile
-        InterfaceFileEntity sourceJson = createSourceJsonFile(cardRequests, fileName);
-
-        // create transformed allpay out file, add to blob store, and create InterfaceFile
-        InterfaceFileEntity transformedFile = createTransformedFile(cardRequests, sourceJson);
-
-        // PDPL logging
+        InterfaceFileEntity sourceJson = createAndUploadSourceJsonFile(cardRequests, fileName);
+        InterfaceFileEntity transformedFile = createAndUploadTransformedFile(cardRequests, sourceJson);
         logPdpl(transformedFile.getInterfaceFileId(), cardRequests);
 
         // TODO - upload generated file to BAIS using BaisSftpClient - SFTP user = Libra_Allpay_Upload
@@ -86,10 +79,12 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
 
         int sequenceNumber = latestFileToday.isEmpty() ? 0 : getNextSequenceNumber(latestFileToday.get().getFileName());
 
-        return String.format("NC_HMCS%s.%s", today.format(DateTimeFormatter.BASIC_ISO_DATE), sequenceNumber);
+        String fileName = String.format("NC_HMCS%s.%s", today.format(DateTimeFormatter.BASIC_ISO_DATE), sequenceNumber);
+        log.info("Using new file name: {}", fileName);
+        return fileName;
     }
 
-    private InterfaceFileEntity createTransformedFile(PaymentCardRequestsDto cardRequests,
+    private InterfaceFileEntity createAndUploadTransformedFile(PaymentCardRequestsDto cardRequests,
         InterfaceFileEntity sourceFile) {
 
         byte[] allPayOutFile = allPayOutFileGenerator.generate(cardRequests);
@@ -113,7 +108,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         return repository.save(transformedFile);
     }
 
-    private InterfaceFileEntity createSourceJsonFile(PaymentCardRequestsDto cardRequests, String fileName) {
+    private InterfaceFileEntity createAndUploadSourceJsonFile(PaymentCardRequestsDto cardRequests, String fileName) {
         byte[] json = sourceJsonFileGenerator.generate(cardRequests);
         BlobStoreUploadResult blobstoreResult = blobStoreService.uploadToBlobstore(json, Type.SOURCE_JSON);
 
