@@ -52,7 +52,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
 
         String fileName = generateFileName();
         InterfaceFileEntity sourceJson = createJsonFile(cardRequests, fileName);
-        CreateAndUploadFileResult transformedFile = createTransformedFile(cardRequests, sourceJson);
+        CreateFileResult transformedFile = createTransformedFile(cardRequests, sourceJson);
         logPdpl(transformedFile.interfaceFile().getInterfaceFileId(), cardRequests);
         uploadFileToBais(fileName, transformedFile.rawFile());
     }
@@ -79,7 +79,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         return fileName;
     }
 
-    private CreateAndUploadFileResult createTransformedFile(PaymentCardRequestsDto cardRequests,
+    private CreateFileResult createTransformedFile(PaymentCardRequestsDto cardRequests,
         InterfaceFileEntity sourceFile) {
 
         try {
@@ -100,7 +100,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
             transformedFile.setBusinessUnitId(sourceFile.getBusinessUnitId());
             transformedFile.setStatus(Status.SUCCESS);
 
-            return new CreateAndUploadFileResult(transformedFile, allPayOutFile);
+            return new CreateFileResult(transformedFile, allPayOutFile);
         } catch (IOException e) {
             // TODO change exception type
             throw new RuntimeException("Failed to read file content for TRANSFORMED interface file creation ", e);
@@ -161,5 +161,5 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         baisSftpClient.uploadFile(config.getSftpUsername(), fileName, file);
     }
 
-    private record CreateAndUploadFileResult(InterfaceFileEntity interfaceFile, byte[] rawFile){}
+    private record CreateFileResult(InterfaceFileEntity interfaceFile, byte[] rawFile){}
 }
