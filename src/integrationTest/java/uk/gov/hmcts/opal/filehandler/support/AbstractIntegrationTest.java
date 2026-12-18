@@ -77,5 +77,10 @@ public class AbstractIntegrationTest {
             "opal.file-handler-service.file-store.connection-string",
             TestContainerConfig::azuriteConnectionString
         );
+        // CI may inject deployed storage credentials into the Gradle process. Clear them for
+        // integration tests so FileHandlerAzureStorageConfig selects the Azurite connection string.
+        registry.add("opal.file-handler-service.file-store.account-name", () -> "");
+        registry.add("opal.file-handler-service.file-store.endpoint", () -> "");
+        registry.add("opal.file-handler-service.file-store.account-key", () -> "");
     }
 }
