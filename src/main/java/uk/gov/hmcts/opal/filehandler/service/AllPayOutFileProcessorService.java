@@ -1,12 +1,12 @@
 package uk.gov.hmcts.opal.filehandler.service;
 
+import java.io.IOException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -17,8 +17,6 @@ import uk.gov.hmcts.opal.filehandler.entity.InterfaceFileEntity;
 import uk.gov.hmcts.opal.filehandler.entity.Status;
 import uk.gov.hmcts.opal.filehandler.entity.Type;
 import uk.gov.hmcts.opal.filehandler.repository.InterfaceFilesRepository;
-import uk.gov.hmcts.opal.filehandler.service.blobstore.AllPayBlobStoreService;
-import uk.gov.hmcts.opal.filehandler.service.blobstore.BlobStoreUploadResult;
 import uk.gov.hmcts.opal.filehandler.service.generation.AllPayOutFileGenerator;
 import uk.gov.hmcts.opal.filehandler.service.generation.AllPaySourceJsonFileGenerator;
 import uk.gov.hmcts.opal.filehandler.service.pdpl.AllPayOutPdplLoggingService;
@@ -32,15 +30,9 @@ import uk.gov.hmcts.opal.filehandler.util.BaisSftpClient;
 @Service
 @Slf4j(topic = "opal.AllPayOutFileProcessorService")
 @AllArgsConstructor
-/**
- * Note this does not inherit from or reuse the existing extraction services due to the desired behaviour
- * being different for ALLPAY_OUT - for example on failure here we roll back the entire transaction and
- * exit, instead of setting the status to FAILED. Also in the case of duplicates
- * we exit, instead of writing a row to the database with a status of DUPLICATE.
- */
 public class AllPayOutFileProcessorService implements PaymentCardRequestQueueConsumer {
     private final AllPayOutBaisFileProcessorConfiguration config;
-    private final AllPayBlobStoreService blobStoreService;
+    private final InterfaceFileProcessorService interfaceFileProcessorService;
     private final AllPayOutFileGenerator allPayOutFileGenerator;
     private final AllPaySourceJsonFileGenerator sourceJsonFileGenerator;
     private final AllPayOutPdplLoggingService pdplLoggingService;
@@ -69,7 +61,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         List<AllPayDebtor> debtors = cardRequests.paymentCardRequests().stream()
             .map(cardRequest ->
                 new AllPayDebtor(cardRequest.debtorAssociationType(), cardRequest.debtorName()))
-            .collect(Collectors.toUnmodifiableList());
+            .toList();
 
         pdplLoggingService.logPdpl(new LogAllPayOutPdplRequest(transformedInterfaceFileId, OPAL_SYSTEM_USER_ID, debtors));
     }
@@ -90,51 +82,58 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
     private CreateAndUploadFileResult createAndUploadTransformedFile(PaymentCardRequestsDto cardRequests,
         InterfaceFileEntity sourceFile) {
 
-        byte[] allPayOutFile = allPayOutFileGenerator.generate(cardRequests);
-        BlobStoreUploadResult blobstoreResult = blobStoreService.uploadToBlobstore(allPayOutFile, Type.TRANSFORMED_JSON);
+        try {
+            byte[] allPayOutFile = allPayOutFileGenerator.generate(cardRequests);
 
-        InterfaceFileEntity transformedFile = InterfaceFileEntity.builder()
-            .type(Type.TRANSFORMED_JSON)
-            .fileName(sourceFile.getFileName())
-            .domainInterfaceJobId(sourceFile.getDomainInterfaceJobId())
-            .opalDomain(sourceFile.getOpalDomain())
-            .status(Status.SUCCESS) // TODO is this right ?
-            .checksum(blobstoreResult.checksum())
-            .filestoreUuid(blobstoreResult.filestoreUuid())
-            .businessUnitId(sourceFile.getBusinessUnitId())
-            .source(sourceFile.getSource())
-            .target(sourceFile.getTarget())
-            .relatedInterfaceFile(sourceFile)
-            .createdBy(OPAL_SYSTEM_USER_ID)
-            .build();
+            InterfaceFileEntity transformedFile = interfaceFileProcessorService.ingestFile(sourceFile.getFileName(),
+                allPayOutFile,
+                Interface.OPAL,
+                Interface.ALLPAY_OUT,
+                Type.TRANSFORMED_JSON,
+                sourceFile.getOpalDomain(),
+                config.getContainerName(),
+                OPAL_SYSTEM_USER_ID,
+                ProcessingFailurePolicy.PROPAGATE);
 
-        transformedFile = repository.save(transformedFile);
-        return new CreateAndUploadFileResult(transformedFile, allPayOutFile);
+            transformedFile.setDomainInterfaceJobId(sourceFile.getDomainInterfaceJobId());
+            transformedFile.setRelatedInterfaceFile(sourceFile);
+            transformedFile.setBusinessUnitId(sourceFile.getBusinessUnitId());
+            transformedFile.setStatus(Status.SUCCESS);
+
+            return new CreateAndUploadFileResult(transformedFile, allPayOutFile);
+        } catch (IOException e) {
+            // TODO change exception type
+            throw new RuntimeException("Failed to read file content for TRANSFORMED interface file creation ", e);
+        }
     }
 
     private InterfaceFileEntity createAndUploadSourceJsonFile(PaymentCardRequestsDto cardRequests, String fileName) {
-        byte[] json = sourceJsonFileGenerator.generate(cardRequests);
-        BlobStoreUploadResult blobstoreResult = blobStoreService.uploadToBlobstore(json, Type.SOURCE_JSON);
+        try {
+            byte[] json = sourceJsonFileGenerator.generate(cardRequests);
 
-        Short[] businessUnitIds = cardRequests.paymentCardRequests().stream()
-            .map(PaymentCardRequestDto::businessUnitId)
-            .toArray(Short[]::new);
+            Short[] businessUnitIds = cardRequests.paymentCardRequests().stream()
+                .map(PaymentCardRequestDto::businessUnitId)
+                .toArray(Short[]::new);
 
-        InterfaceFileEntity sourceJson = InterfaceFileEntity.builder()
-            .type(Type.SOURCE_JSON)
-            .fileName(fileName)
-            .domainInterfaceJobId(cardRequests.finesInterfaceJobId())
-            .opalDomain(cardRequests.domain())
-            .status(Status.SUCCESS) // TODO is this right ?
-            .checksum(blobstoreResult.checksum())
-            .filestoreUuid(blobstoreResult.filestoreUuid())
-            .businessUnitId(businessUnitIds)
-            .source(Interface.OPAL)
-            .target(Interface.ALLPAY_OUT)
-            .createdBy(OPAL_SYSTEM_USER_ID)
-            .build();
+            InterfaceFileEntity sourceJson = interfaceFileProcessorService.ingestFile(fileName,
+                json,
+                Interface.OPAL,
+                Interface.ALLPAY_OUT,
+                Type.SOURCE_JSON,
+                cardRequests.domain(),
+                config.getContainerName(),
+                OPAL_SYSTEM_USER_ID,
+                ProcessingFailurePolicy.PROPAGATE);
 
-        return repository.save(sourceJson);
+            sourceJson.setDomainInterfaceJobId(cardRequests.finesInterfaceJobId());
+            sourceJson.setBusinessUnitId(businessUnitIds);
+            sourceJson.setStatus(Status.SUCCESS);
+            return sourceJson;
+
+        } catch (IOException e) {
+            // TODO change exception type
+            throw new RuntimeException("Failed to read file content for SOURCE_JSON interface file creation ", e);
+        }
     }
 
     private int getNextSequenceNumber(String fileName) {
