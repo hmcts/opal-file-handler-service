@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import io.cucumber.datatable.DataTable;
-import io.cucumber.java.Before;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
@@ -48,8 +47,6 @@ import uk.gov.hmcts.opal.filehandler.support.SftpRetry;
 public class NatWestAprFeatureStepDef extends BaseStepDef {
 
     private static final String SOURCE = "NATWEST";
-    private static final Object CLEANUP_LOCK = new Object();
-    private static boolean previousRunCleaned;
     private String scenarioFileName;
     private String expectedPaymentType;
     private static final String SFTP_USERNAME = TestEnvironment.getReportSftpUsername("NATWEST", "NATWEST");
@@ -72,17 +69,6 @@ public class NatWestAprFeatureStepDef extends BaseStepDef {
     private Map<String, Object> transformedFile;
     private JsonPath transformedContent;
     private PreprocessingResult preprocessingResult;
-
-    @Before("@NatWest")
-    public void cleanPreviousNatWestRun() {
-        // Cucumber creates fresh step instances per scenario; retain cleanup state for this test JVM.
-        synchronized (CLEANUP_LOCK) {
-            if (!previousRunCleaned) {
-                cleanPreviousProcessedFiles();
-                previousRunCleaned = true;
-            }
-        }
-    }
 
     @Given("the following destination bank account is configured:")
     public void configureDestinationBank(DataTable table) {
@@ -629,39 +615,6 @@ public class NatWestAprFeatureStepDef extends BaseStepDef {
         }
         throw new IllegalStateException(
             "Could not find an unused NatWest " + fileType + " filename after 100 attempts");
-    }
-
-    /** Clears prior NatWest processing data before setup; keeps the current run for inspection. */
-    private void cleanPreviousProcessedFiles() {
-        List<String> removedFiles = new ArrayList<>();
-        withSftp("remove previous NatWest input files", sftp -> {
-            for (var entry : sftp.listDirectory(".")) {
-                String name = entry.getName();
-                if (!entry.isDirectory() && (name.startsWith("Y01A.CARS.") || name.startsWith("Y01A.FPCAS."))) {
-                    sftp.deleteIfExists(name);
-                }
-            }
-        });
-        try (DatabaseClient database = new DatabaseClient();
-             InterfaceFileTestDatabaseClient files = new InterfaceFileTestDatabaseClient()) {
-            List<String> candidates = database.queryFirstColumn(
-                "SELECT DISTINCT file_name FROM public.interface_files WHERE source::text = 'NATWEST'");
-            for (String fileName : candidates) {
-                List<InterfaceFileRecord> records = files.findByFileNameAndSource(fileName, SOURCE);
-                FinesPreprocessingFixture.cleanUp(records);
-                // Refresh after waiting: preprocessing may have created its transformed file while we waited.
-                records = files.findByFileNameAndSource(fileName, SOURCE);
-                for (InterfaceFileRecord record : records) {
-                    if (record.filestoreUuid() != null) {
-                        blobStorage().deleteIfExists(record.filestoreUuid().toString());
-                    }
-                }
-                files.deleteByFileNameAndSource(fileName, SOURCE);
-                removedFiles.add(fileName);
-            }
-        }
-        Serenity.recordReportData().withTitle("Previous NatWest files removed before setup")
-            .andContents(removedFiles.isEmpty() ? "No previous NatWest files" : String.join("\n", removedFiles));
     }
 
     private void removePriorRunAprFixtures(DatabaseClient fines, List<Map<String, String>> rows) {
