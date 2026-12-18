@@ -26,6 +26,7 @@ import uk.gov.hmcts.opal.filehandler.service.pdpl.request.LogAllPayOutPdplReques
 import uk.gov.hmcts.opal.filehandler.service.queue.PaymentCardRequestQueueConsumer;
 import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestDto;
 import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestsDto;
+import uk.gov.hmcts.opal.filehandler.util.BaisSftpClient;
 
 @Service
 @Slf4j(topic = "opal.AllPayOutFileProcessorService")
@@ -41,6 +42,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
     private final AllPayOutFileGenerator allPayOutFileGenerator;
     private final AllPaySourceJsonFileGenerator sourceJsonFileGenerator;
     private final AllPayOutPdplLoggingService pdplLoggingService;
+    private final BaisSftpClient baisSftpClient;
     private final InterfaceFilesRepository repository;
     private final Clock clock;
 
@@ -58,8 +60,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         InterfaceFileEntity sourceJson = createAndUploadSourceJsonFile(cardRequests, fileName);
         CreateAndUploadFileResult transformedFile = createAndUploadTransformedFile(cardRequests, sourceJson);
         logPdpl(transformedFile.interfaceFile().getInterfaceFileId(), cardRequests);
-
-        // TODO - upload generated file to BAIS using BaisSftpClient - SFTP user = Libra_Allpay_Upload
+        uploadFileToBais(fileName, transformedFile.rawFile());
     }
 
     private void logPdpl(Long transformedInterfaceFileId, PaymentCardRequestsDto cardRequests)  {
@@ -153,6 +154,11 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
                 req.finesInterfaceJobId());
         }
         return exists;
+    }
+
+    private void uploadFileToBais(String fileName, byte[] file) {
+        // TODO SFTP user = Libra_Allpay_Upload
+        baisSftpClient.uploadFile("TODO-user-name", fileName, file);
     }
 
     private record CreateAndUploadFileResult(InterfaceFileEntity interfaceFile, byte[] rawFile){}
