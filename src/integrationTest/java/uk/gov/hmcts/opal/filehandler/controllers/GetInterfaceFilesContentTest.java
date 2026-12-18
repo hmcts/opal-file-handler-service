@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -23,9 +25,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -34,6 +36,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jms.UncategorizedJmsException;
 import org.springframework.jms.core.JmsTemplate;
 import org.springframework.jms.core.MessagePostProcessor;
 import org.springframework.test.context.ActiveProfiles;
@@ -128,6 +131,20 @@ class GetInterfaceFilesContentTest extends AbstractIntegrationTest {
             resource, "caps-report", "73c21773-6f49-438d-a760-78f0ffbedf0d");
     }
 
+    private ResultActions downloadWithPdplQueueUnavailable() throws Exception {
+        authorizeWithPermission();
+        userStateStub.isSystemUser(false);
+        doThrow(new UncategorizedJmsException("Queue unavailable"))
+            .when(pdpoJmsTemplate)
+            .convertAndSend(eq("logging-pdpl"), any(PdpoLogMessage.class), any(MessagePostProcessor.class));
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(userStateStub.getBearerToken());
+        return mockMvc.perform(get(urlWithID(1L))
+            .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+            .headers(headers));
+    }
+
     @Sql(
         scripts = "classpath:db/insertData/insert_into_interface_files.sql",
         executionPhase = ExecutionPhase.BEFORE_TEST_CLASS
@@ -138,10 +155,27 @@ class GetInterfaceFilesContentTest extends AbstractIntegrationTest {
     )
     @TestPropertySource(properties = {
         "launchdarkly.enabled=false",
-        "launchdarkly.default-flag-values.release-1c-banking-interfaces=true"
+        "launchdarkly.default-flag-values.release-1c-banking-interfaces=true",
+        "launchdarkly.default-flag-values.release-1a-1-3=false",
+        "logging-service.pdpl.async.retry-delay=PT0S"
     })
     @Nested
     class FeatureOn {
+
+        @Test
+        @DisplayName("OPAL: GET Interface File Content - Allows download on PDPL queue failure before Release 1a-1-3")
+        @JiraStory("PO-11857")
+        @JiraEpic("PO-2355")
+        void get_returnsFileWhenPdplLogCannotBeQueued() throws Exception {
+            byte[] expectedBody = Resources.toByteArray(Resources.getResource(bteckohResourcePath));
+            downloadWithPdplQueueUnavailable()
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_OCTET_STREAM))
+                .andExpect(content().bytes(expectedBody));
+
+            verify(pdpoJmsTemplate, atLeastOnce())
+                .convertAndSend(eq("logging-pdpl"), any(PdpoLogMessage.class), any(MessagePostProcessor.class));
+        }
 
         @ParameterizedTest
         @ValueSource(booleans = { false, true })
@@ -373,6 +407,37 @@ class GetInterfaceFilesContentTest extends AbstractIntegrationTest {
             res.andExpect(status().isForbidden());
 
             assertBlobStorageUnchanged();
+        }
+    }
+
+    @Sql(
+        scripts = "classpath:db/insertData/insert_into_interface_files.sql",
+        executionPhase = ExecutionPhase.BEFORE_TEST_CLASS
+    )
+    @Sql(
+        scripts = "classpath:db/deleteData/delete_from_interface_files.sql",
+        executionPhase = ExecutionPhase.AFTER_TEST_CLASS
+    )
+    @TestPropertySource(properties = {
+        "launchdarkly.enabled=false",
+        "launchdarkly.default-flag-values.release-1c-banking-interfaces=true",
+        "launchdarkly.default-flag-values.release-1a-1-3=true",
+        "logging-service.pdpl.async.retry-delay=PT0S"
+    })
+    @Nested
+    class Release1a13Enabled {
+
+        @Test
+        @DisplayName("OPAL: GET Interface File Content - Returns 503 when the PDPL log cannot be queued")
+        @JiraStory("PO-11857")
+        @JiraEpic("PO-2355")
+        void get_respondsWith503WhenPdplLogCannotBeQueued() throws Exception {
+            downloadWithPdplQueueUnavailable()
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(503))
+                .andExpect(jsonPath("$.detail").value("The personal data logging queue is currently unavailable"))
+                .andExpect(jsonPath("$.retriable").value(false));
         }
     }
 
