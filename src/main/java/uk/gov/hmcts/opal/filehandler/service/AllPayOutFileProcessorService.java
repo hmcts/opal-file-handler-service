@@ -34,8 +34,8 @@ import uk.gov.hmcts.opal.filehandler.util.BaisSftpClient;
 /**
  * Note this does not inherit from or reuse the existing extraction services due to the desired behaviour
  * being different for ALLPAY_OUT - for example on failure here we roll back the entire transaction and
- * exit, compared to processing of other files that sets the status to FAILED. Also in the case of duplicates
- * we exit, compared to writing rows in the database with a status of DUPLICATE.
+ * exit, instead of setting the status to FAILED. Also in the case of duplicates
+ * we exit, instead of writing a row to the database with a status of DUPLICATE.
  */
 public class AllPayOutFileProcessorService implements PaymentCardRequestQueueConsumer {
     private final AllPayBlobStoreService blobStoreService;
@@ -46,7 +46,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
     private final InterfaceFilesRepository repository;
     private final Clock clock;
 
-    private static final long CREATOR_ID = -1L; // TODO what should this be ?
+    private static final long OPAL_SYSTEM_USER_ID = -1L;
 
     @Override
     @Transactional
@@ -69,7 +69,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
                 new AllPayDebtor(cardRequest.debtorAssociationType(), cardRequest.debtorName()))
             .collect(Collectors.toUnmodifiableList());
 
-        pdplLoggingService.logPdpl(new LogAllPayOutPdplRequest(transformedInterfaceFileId, CREATOR_ID, debtors));
+        pdplLoggingService.logPdpl(new LogAllPayOutPdplRequest(transformedInterfaceFileId, OPAL_SYSTEM_USER_ID, debtors));
     }
 
     private String generateFileName() {
@@ -100,10 +100,10 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
             .checksum(blobstoreResult.checksum())
             .filestoreUuid(blobstoreResult.filestoreUuid())
             .businessUnitId(sourceFile.getBusinessUnitId())
-            .source(sourceFile.getSource()) // TODO is this correct ?
-            .target(sourceFile.getTarget()) // TODO is this correct?
+            .source(sourceFile.getSource())
+            .target(sourceFile.getTarget())
             .relatedInterfaceFile(sourceFile)
-            .createdBy(CREATOR_ID)
+            .createdBy(OPAL_SYSTEM_USER_ID)
             .build();
 
         transformedFile = repository.save(transformedFile);
@@ -127,9 +127,9 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
             .checksum(blobstoreResult.checksum())
             .filestoreUuid(blobstoreResult.filestoreUuid())
             .businessUnitId(businessUnitIds)
-            .source(Interface.OPAL) // TODO is this correct ?
-            .target(Interface.ALLPAY_OUT) // TODO is this correct?
-            .createdBy(CREATOR_ID)
+            .source(Interface.OPAL)
+            .target(Interface.ALLPAY_OUT)
+            .createdBy(OPAL_SYSTEM_USER_ID)
             .build();
 
         return repository.save(sourceJson);
