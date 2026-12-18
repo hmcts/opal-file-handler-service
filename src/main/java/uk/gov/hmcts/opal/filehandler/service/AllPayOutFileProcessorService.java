@@ -56,8 +56,8 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
 
         String fileName = generateFileName();
         InterfaceFileEntity sourceJson = createAndUploadSourceJsonFile(cardRequests, fileName);
-        InterfaceFileEntity transformedFile = createAndUploadTransformedFile(cardRequests, sourceJson);
-        logPdpl(transformedFile.getInterfaceFileId(), cardRequests);
+        CreateAndUploadFileResult transformedFile = createAndUploadTransformedFile(cardRequests, sourceJson);
+        logPdpl(transformedFile.interfaceFile().getInterfaceFileId(), cardRequests);
 
         // TODO - upload generated file to BAIS using BaisSftpClient - SFTP user = Libra_Allpay_Upload
     }
@@ -84,7 +84,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         return fileName;
     }
 
-    private InterfaceFileEntity createAndUploadTransformedFile(PaymentCardRequestsDto cardRequests,
+    private CreateAndUploadFileResult createAndUploadTransformedFile(PaymentCardRequestsDto cardRequests,
         InterfaceFileEntity sourceFile) {
 
         byte[] allPayOutFile = allPayOutFileGenerator.generate(cardRequests);
@@ -105,7 +105,8 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
             .createdBy(CREATOR_ID)
             .build();
 
-        return repository.save(transformedFile);
+        transformedFile = repository.save(transformedFile);
+        return new CreateAndUploadFileResult(transformedFile, allPayOutFile);
     }
 
     private InterfaceFileEntity createAndUploadSourceJsonFile(PaymentCardRequestsDto cardRequests, String fileName) {
@@ -153,4 +154,6 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         }
         return exists;
     }
+
+    private record CreateAndUploadFileResult(InterfaceFileEntity interfaceFile, byte[] rawFile){}
 }
