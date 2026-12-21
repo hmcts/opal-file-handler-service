@@ -34,6 +34,9 @@ public class PaymentCardRequestQueueListener {
         PaymentCardRequestsDto cardRequests = parsePayload(messagePayload);
         consumer.process(cardRequests);
         message.acknowledge();
+        // TODO make sure we are triggering retries (this is probably done at queue config level but there is code
+        //  in listeners in the fines service that distinguishes between errors that should cause retries and fatal.
+        //  so make sure we don't need to be doing that here.
     }
 
     private PaymentCardRequestsDto parsePayload(String payload) {
