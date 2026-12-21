@@ -56,7 +56,6 @@ public interface InterfaceFilesRepository extends JpaRepository<InterfaceFileEnt
 
     boolean existsByOpalDomainAndDomainInterfaceJobId(Domain domain, Long interfaceJobId);
 
-    // TODO should we be filtering by target or source ?
     Optional<InterfaceFileEntity> findFirstByTargetOrderByCreatedDatetimeDesc(Interface target);
 
 }
