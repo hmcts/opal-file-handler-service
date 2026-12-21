@@ -177,18 +177,10 @@
       ]
     }
   ],
-  "description": "Run Renovate out of hours only (UK time).",
-  "timezone": "Europe/London",
-  "updateNotScheduled": false,
-  "platformAutomerge": false,
-  "schedule": [
-    "* 17-23 * * 1-5",
-    "* 0-8 * * 1-5",
-    "* * * * 0,6"
-  ],
-  "automergeSchedule": [
-    "* 17-23 * * 1-5",
-    "* 0-8 * * 1-5",
-    "* * * * 0,6"
-  ]
+  "description": "Automatically merge eligible dependency updates using GitHub Merge Queue.",
+  "automergeType": "pr",
+  "platformAutomerge": true,
+  "schedule": ["at any time"],
+  "automergeSchedule": ["at any time"],
+  "updateNotScheduled": true
 }
