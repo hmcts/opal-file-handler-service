@@ -78,7 +78,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
                 allPayOutFile,
                 Interface.OPAL,
                 Interface.ALLPAY_OUT,
-                Type.TRANSFORMED_JSON,
+                Type.TRANSFORMED,
                 sourceFile.getOpalDomain(),
                 config.getContainerName(),
                 OPAL_SYSTEM_USER_ID,

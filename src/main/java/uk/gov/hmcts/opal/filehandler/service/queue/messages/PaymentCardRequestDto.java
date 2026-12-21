@@ -1,7 +1,9 @@
 package uk.gov.hmcts.opal.filehandler.service.queue.messages;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.Builder;
 
+@Builder
 public record PaymentCardRequestDto(
     @JsonProperty("business_unit_id") Short businessUnitId,
     @JsonProperty("allpay_client_code") String allpayClientCode,
