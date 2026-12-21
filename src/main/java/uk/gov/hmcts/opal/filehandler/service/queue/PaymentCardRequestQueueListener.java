@@ -25,7 +25,7 @@ public class PaymentCardRequestQueueListener {
     private final PaymentCardRequestQueueConsumer consumer;
 
     @JmsListener(
-        destination = "${opal.common.service-bus.queues.TODO}",
+        destination = "${opal.common.service-bus.queues.TODO}", // TODO populate this with correct value.
         containerFactory = "opalFileHandlerConsumerConnectionFactory"
     )
     @JMSSessionMode(CLIENT_ACKNOWLEDGE)
