@@ -9,6 +9,7 @@ public record LogAllPayOutPdplRequest(@NonNull Long interfaceFileId,
                                       @NonNull Long creatorId,
                                       @NonNull List<AllPayDebtor> debtors) {
 
+    // TODO this could be binned and just pass in the full Card payments DTO
     @Builder
     public record AllPayDebtor(@NonNull String type, @NonNull String name) { }
 }
