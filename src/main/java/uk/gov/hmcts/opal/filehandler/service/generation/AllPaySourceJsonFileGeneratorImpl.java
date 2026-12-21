@@ -10,7 +10,7 @@ import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestsD
 @Component
 @RequiredArgsConstructor
 @Slf4j(topic = "opal.AllPaySourceJsonFileGeneratorImpl")
-public class AllPaySourceJsonFileGeneratorImpl implements AllPaySourceJsonFileGenerator{
+public class AllPaySourceJsonFileGeneratorImpl implements AllPaySourceJsonFileGenerator {
     private final ObjectMapper objectMapper;
 
     @Override
@@ -19,7 +19,7 @@ public class AllPaySourceJsonFileGeneratorImpl implements AllPaySourceJsonFileGe
             return objectMapper.writeValueAsBytes(cardRequests);
         } catch (JsonProcessingException e) {
             log.error("Error generating AllPay SOURCE_JSON file", e);
-            throw new RuntimeException(e); // TODO
+            throw new IllegalArgumentException("Unable to convert card requests to SOURCE_JSON", e);
         }
     }
 }
