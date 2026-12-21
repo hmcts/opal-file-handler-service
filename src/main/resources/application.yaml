@@ -123,6 +123,7 @@ opal:
         fines-interface-file-preprocess: ${SERVICEBUS_INTERFACE_FILE_PREPROCESS_FINES_QUEUE_NAME:banking-interfaces-preprocess-interface-file-fines}
         acknowledgements: ${SERVICEBUS_VPFPO_ACKNOWLEDGEMENTS_QUEUE_NAME:VPFPO-acknowledgements-queue}
         vpfpo-interface-file-preprocess: ${SERVICEBUS_INTERFACE_FILE_PREPROCESS_VPFPO_QUEUE_NAME:banking-interfaces-preprocess-interface-file-vpfpo}
+        ant-csv-file-processor-queue: ${SERVICEBUS_ANT_CSV_FILE_PROCESSOR_QUEUE_NAME:ant-csv-file-processor-queue}
     domain: file-handler
     content-digest:
       request:
