@@ -1,5 +1,7 @@
 package uk.gov.hmcts.opal.filehandler.service.pdpl;
 
+import static uk.gov.hmcts.opal.filehandler.entity.Interface.ALLPAY_OUT;
+
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,7 +15,7 @@ import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 @Slf4j(topic = "opal.filehandler.AllPayOutPdplLoggingService")
 public class AllPayOutPdplLoggingService {
     private final CommonPdplLoggingService commonPdplLoggingService;
-    private static final String BUSINESS_IDENTIFIER = "AllPay_OUT Interface file - upload";
+    private static final String BUSINESS_IDENTIFIER = ALLPAY_OUT + " Interface file - upload";
 
 
     public void logPdpl(LogAllPayOutPdplRequest request) {
