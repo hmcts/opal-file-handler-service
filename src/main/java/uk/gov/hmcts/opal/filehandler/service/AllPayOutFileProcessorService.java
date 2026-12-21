@@ -54,17 +54,18 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         String fileName = generateFileName();
         InterfaceFileEntity sourceJson = createJsonFile(cardRequests, fileName);
         CreateFileResult transformedFile = createTransformedFile(cardRequests, sourceJson);
-        logPdpl(transformedFile.interfaceFile().getInterfaceFileId(), cardRequests);
+        logPdpl(transformedFile.interfaceFile(), cardRequests);
         uploadFileToBais(fileName, transformedFile.rawFile());
     }
 
-    private void logPdpl(Long transformedInterfaceFileId, PaymentCardRequestsDto cardRequests)  {
+    private void logPdpl(InterfaceFileEntity transformedFile, PaymentCardRequestsDto cardRequests) {
         List<AllPayDebtor> debtors = cardRequests.paymentCardRequests().stream()
             .map(cardRequest ->
                 new AllPayDebtor(cardRequest.debtorAssociationType(), cardRequest.debtorName()))
             .toList();
 
-        pdplLoggingService.logPdpl(new LogAllPayOutPdplRequest(transformedInterfaceFileId, OPAL_SYSTEM_USER_ID, debtors));
+        pdplLoggingService.logPdpl(
+            new LogAllPayOutPdplRequest(transformedFile.getInterfaceFileId(), OPAL_SYSTEM_USER_ID, debtors));
     }
 
     private String generateFileName() {
