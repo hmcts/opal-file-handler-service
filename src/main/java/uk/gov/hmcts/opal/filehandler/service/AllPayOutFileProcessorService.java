@@ -1,11 +1,12 @@
 package uk.gov.hmcts.opal.filehandler.service;
 
+import static uk.gov.hmcts.opal.filehandler.util.Users.OPAL_SYSTEM_USER_ID;
+
 import java.io.IOException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
 import java.util.Optional;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,8 +21,6 @@ import uk.gov.hmcts.opal.filehandler.repository.InterfaceFilesRepository;
 import uk.gov.hmcts.opal.filehandler.service.generation.AllPayOutFileGenerator;
 import uk.gov.hmcts.opal.filehandler.service.generation.AllPaySourceJsonFileGenerator;
 import uk.gov.hmcts.opal.filehandler.service.pdpl.AllPayOutPdplLoggingService;
-import uk.gov.hmcts.opal.filehandler.service.pdpl.request.LogAllPayOutPdplRequest;
-import uk.gov.hmcts.opal.filehandler.service.pdpl.request.LogAllPayOutPdplRequest.AllPayDebtor;
 import uk.gov.hmcts.opal.filehandler.service.queue.PaymentCardRequestQueueConsumer;
 import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestDto;
 import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestsDto;
@@ -40,8 +39,6 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
     private final InterfaceFilesRepository repository;
     private final Clock clock;
 
-    private static final long OPAL_SYSTEM_USER_ID = -1L;
-
     @Override
     @Transactional
     public void process(PaymentCardRequestsDto cardRequests) {
@@ -56,16 +53,6 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
         CreateFileResult transformedFile = createTransformedFile(cardRequests, sourceJson);
         logPdpl(transformedFile.interfaceFile(), cardRequests);
         uploadFileToBais(fileName, transformedFile.rawFile());
-    }
-
-    private void logPdpl(InterfaceFileEntity transformedFile, PaymentCardRequestsDto cardRequests) {
-        List<AllPayDebtor> debtors = cardRequests.paymentCardRequests().stream()
-            .map(cardRequest ->
-                new AllPayDebtor(cardRequest.debtorAssociationType(), cardRequest.debtorName()))
-            .toList();
-
-        pdplLoggingService.logPdpl(
-            new LogAllPayOutPdplRequest(transformedFile.getInterfaceFileId(), OPAL_SYSTEM_USER_ID, debtors));
     }
 
     private String generateFileName() {
@@ -154,6 +141,10 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
 
     private void uploadFileToBais(String fileName, byte[] file) {
         baisSftpClient.uploadFile(config.getSftpUsername(), fileName, file);
+    }
+
+    private void logPdpl(InterfaceFileEntity transformedFile, PaymentCardRequestsDto cardRequests) {
+        pdplLoggingService.logPdpl(transformedFile.getInterfaceFileId(), transformedFile.getCreatedBy(),  cardRequests);
     }
 
     private record CreateFileResult(InterfaceFileEntity interfaceFile, byte[] rawFile){}
