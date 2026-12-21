@@ -45,8 +45,9 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
     @Override
     @Transactional
     public void process(PaymentCardRequestsDto cardRequests) {
-        // TODO double check on whether specific exceptions need to be thrown for retry
-        if(checkForDuplicates(cardRequests)) {
+        if (checkForDuplicates(cardRequests)) {
+            log.warn("Interface files already exist with domain: {}, interface job id: {}. Exiting...",
+                cardRequests.domain(), cardRequests.finesInterfaceJobId());
             return;
         }
 
@@ -102,8 +103,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
 
             return new CreateFileResult(transformedFile, allPayOutFile);
         } catch (IOException e) {
-            // TODO change exception type
-            throw new RuntimeException("Failed to read file content for TRANSFORMED interface file creation ", e);
+            throw new IllegalStateException("Error reading file content for TRANSFORMED interface file creation ", e);
         }
     }
 
@@ -131,8 +131,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
             return sourceJson;
 
         } catch (IOException e) {
-            // TODO change exception type
-            throw new RuntimeException("Failed to read file content for SOURCE_JSON interface file creation ", e);
+            throw new IllegalStateException("Error reading file content for SOURCE_JSON interface file creation ", e);
         }
     }
 
@@ -149,12 +148,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
     }
 
     private boolean checkForDuplicates(PaymentCardRequestsDto req) {
-        boolean exists = repository.existsByOpalDomainAndDomainInterfaceJobId(req.domain(), req.finesInterfaceJobId());
-        if(exists) {
-            log.warn("Interface files already exist with domain: {}, interface job id: {}", req.domain(),
-                req.finesInterfaceJobId());
-        }
-        return exists;
+        return repository.existsByOpalDomainAndDomainInterfaceJobId(req.domain(), req.finesInterfaceJobId());
     }
 
     private void uploadFileToBais(String fileName, byte[] file) {
