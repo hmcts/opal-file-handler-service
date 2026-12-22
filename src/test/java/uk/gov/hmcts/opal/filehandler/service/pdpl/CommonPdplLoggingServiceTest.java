@@ -17,7 +17,6 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.opal.common.logging.LogUtil;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.filehandler.entity.PdplIdentifierType;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
@@ -25,29 +24,26 @@ import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetail
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 
 @ExtendWith(MockitoExtension.class)
-class InterfaceFilesPdplLoggingServiceTest {
+class CommonPdplLoggingServiceTest {
 
     private static final long INTERFACE_FILE_ID = 123L;
     private static final long USER_ID = 456L;
+    private static final String BUSINESS_IDENTIFIER = "Interface file - download";
     private static final String IP_ADDRESS = "192.0.2.10";
     private static final OffsetDateTime CREATED_AT = OffsetDateTime.parse("2026-09-29T10:15:30Z");
 
     @Mock
     private LoggingService loggingService;
 
-    @Mock
-    private UserStateV2 userState;
-
     @Test
     void logPdpl_createsExpectedAsynchronousDisclosureLog() {
         Clock clock = Clock.fixed(CREATED_AT.toInstant(), ZoneOffset.UTC);
-        InterfaceFilesPdplLoggingService service = new InterfaceFilesPdplLoggingService(clock, loggingService);
-        when(userState.getUserId()).thenReturn(USER_ID);
+        CommonPdplLoggingService service = new CommonPdplLoggingService(clock, loggingService);
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         try (MockedStatic<LogUtil> logUtil = mockStatic(LogUtil.class)) {
             logUtil.when(LogUtil::getIpAddress).thenReturn(IP_ADDRESS);
-            service.logPdpl(INTERFACE_FILE_ID, userState);
+            service.logPdpl(INTERFACE_FILE_ID, USER_ID, BUSINESS_IDENTIFIER);
         }
 
         ArgumentCaptor<PersonalDataProcessingLogDetails> captor =

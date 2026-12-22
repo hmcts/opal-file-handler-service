@@ -20,7 +20,7 @@ class CommonPdplLoggingService {
     private final LoggingService loggingService;
 
     public void logPdpl(Long interfaceFileId, Long userId, String businessIdentifier) {
-        logPdpl(interfaceFileId, userId, businessIdentifier);
+        logPdpl(interfaceFileId, userId, businessIdentifier, List.of());
     }
 
     public void logPdpl(Long interfaceFileId, Long userId, String businessIdentifier,
@@ -48,7 +48,7 @@ class CommonPdplLoggingService {
             .ipAddress(LogUtil.getIpAddress())
             .createdAt(OffsetDateTime.now(clock))
             .createdBy(createdBy)
-            .individuals(individuals)
+            .individuals(allIndividuals)
             .build();
 
         loggingService.personalDataAccessLogAsync(logDetails);

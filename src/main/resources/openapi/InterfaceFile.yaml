@@ -389,6 +389,7 @@ components:
         - target
         - type
         - domain
+        - domain_interface_job_id
         - status
         - file_name
         - created_datetime
@@ -437,6 +438,7 @@ components:
         - NATWEST
         - ALLPAY
         - ALLPAY_DD
+        - ALLPAY_OUT
         - BARCLAYCARD
         - BTECKOH
         - DWP
@@ -454,6 +456,7 @@ components:
         - SOURCE
         - SOURCE_JSON
         - TRANSFORMED_JSON
+        - TRANSFORMED
     statusEnum:
       type: string
       enum:

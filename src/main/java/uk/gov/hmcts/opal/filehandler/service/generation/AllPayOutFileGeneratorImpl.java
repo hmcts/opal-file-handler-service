@@ -9,7 +9,6 @@ import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestsD
 
 @Component
 public class AllPayOutFileGeneratorImpl implements AllPayOutFileGenerator {
-    private static String BLANK_FIELD = "BLANK";
 
     private static class FieldLengths {
         static final int ALLPAY_CLIENT_CODE = 4;
@@ -47,8 +46,8 @@ public class AllPayOutFileGeneratorImpl implements AllPayOutFileGenerator {
     }
 
     private String createField(String value, int length) {
-        if (value == null || value.isBlank() ) {
-            value = BLANK_FIELD;
+        if (value == null) {
+            value = "";
         }
         value = StringUtils.rightPad(value, length);
         return StringUtils.left(value, length);
