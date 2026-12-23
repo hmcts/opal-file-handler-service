@@ -126,7 +126,7 @@ public class AllPayOutFileProcessorService implements PaymentCardRequestQueueCon
     private int getNextSequenceNumber(String fileName) {
         try {
             log.info("Extracting next ALLPAY_OUT file sequence number from file name: {}", fileName);
-            String suffix = fileName.split(".")[1];
+            String suffix = fileName.split("\\.")[1];
             return Integer.parseInt(suffix) + 1;
         } catch (Exception e) {
             String msg = String.format("ALLPAY_OUT file name in incorrect format: %s", fileName);

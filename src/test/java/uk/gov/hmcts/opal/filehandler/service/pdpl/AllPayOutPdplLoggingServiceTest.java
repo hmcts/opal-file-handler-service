@@ -32,7 +32,7 @@ public class AllPayOutPdplLoggingServiceTest {
 
     @Test
     void shouldPassCorrectParamsToCommonService() {
-        // Act
+        // Arrange
         PaymentCardRequestDto cardRequest1 = PaymentCardRequestDto.builder()
             .businessUnitId((short)10)
             .allpayClientCode("AP11")
