@@ -1,0 +1,151 @@
+package uk.gov.hmcts.opal.filehandler.service;
+
+import static uk.gov.hmcts.opal.filehandler.util.Users.OPAL_SYSTEM_USER_ID;
+
+import java.io.IOException;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Optional;
+import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import uk.gov.hmcts.opal.filehandler.config.AllPayOutBaisFileProcessorConfiguration;
+import uk.gov.hmcts.opal.filehandler.entity.Interface;
+import uk.gov.hmcts.opal.filehandler.entity.InterfaceFileEntity;
+import uk.gov.hmcts.opal.filehandler.entity.Status;
+import uk.gov.hmcts.opal.filehandler.entity.Type;
+import uk.gov.hmcts.opal.filehandler.repository.InterfaceFilesRepository;
+import uk.gov.hmcts.opal.filehandler.service.generation.AllPayOutFileGenerator;
+import uk.gov.hmcts.opal.filehandler.service.generation.AllPaySourceJsonFileGenerator;
+import uk.gov.hmcts.opal.filehandler.service.pdpl.AllPayOutPdplLoggingService;
+import uk.gov.hmcts.opal.filehandler.service.queue.PaymentCardRequestQueueConsumer;
+import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestDto;
+import uk.gov.hmcts.opal.filehandler.service.queue.messages.PaymentCardRequestsDto;
+import uk.gov.hmcts.opal.filehandler.util.BaisSftpClient;
+
+@Service
+@Slf4j(topic = "opal.AllPayOutFileProcessorService")
+@AllArgsConstructor
+public class AllPayOutFileProcessorService implements PaymentCardRequestQueueConsumer {
+    private final AllPayOutBaisFileProcessorConfiguration config;
+    private final InterfaceFileProcessorService interfaceFileProcessorService;
+    private final AllPayOutFileGenerator allPayOutFileGenerator;
+    private final AllPaySourceJsonFileGenerator sourceJsonFileGenerator;
+    private final AllPayOutPdplLoggingService pdplLoggingService;
+    private final BaisSftpClient baisSftpClient;
+    private final InterfaceFilesRepository repository;
+    private final Clock clock;
+
+    @Override
+    @Transactional
+    public void process(PaymentCardRequestsDto cardRequests) {
+        if (checkForDuplicates(cardRequests)) {
+            log.warn("Interface files already exist with domain: {}, interface job id: {}. Exiting...",
+                cardRequests.domain(), cardRequests.finesInterfaceJobId());
+            return;
+        }
+
+        String fileName = generateFileName();
+        InterfaceFileEntity sourceJson = createJsonFile(cardRequests, fileName);
+        CreateFileResult transformedFile = createTransformedFile(cardRequests, sourceJson);
+        logPdpl(transformedFile.interfaceFile(), cardRequests);
+        uploadFileToBais(fileName, transformedFile.rawFile());
+    }
+
+    private String generateFileName() {
+        LocalDate today = LocalDateTime.now(clock).toLocalDate();
+        Optional<InterfaceFileEntity> latestFileToday = repository
+            .findFirstByTargetOrderByCreatedDatetimeDesc(Interface.ALLPAY_OUT)
+            .filter(interfaceFile -> interfaceFile.getCreatedDatetime().toLocalDate().equals(today));
+
+        int sequenceNumber = latestFileToday.isEmpty() ? 0 : getNextSequenceNumber(latestFileToday.get().getFileName());
+
+        String fileName = String.format("NC_HMCS%s.%s", today.format(DateTimeFormatter.BASIC_ISO_DATE), sequenceNumber);
+        log.info("Using new file name: {}", fileName);
+        return fileName;
+    }
+
+    private CreateFileResult createTransformedFile(PaymentCardRequestsDto cardRequests,
+        InterfaceFileEntity sourceFile) {
+
+        try {
+            byte[] allPayOutFile = allPayOutFileGenerator.generate(cardRequests);
+
+            InterfaceFileEntity transformedFile = interfaceFileProcessorService.ingestFile(sourceFile.getFileName(),
+                allPayOutFile,
+                Interface.OPAL,
+                Interface.ALLPAY_OUT,
+                Type.TRANSFORMED,
+                sourceFile.getOpalDomain(),
+                config.getContainerName(),
+                OPAL_SYSTEM_USER_ID,
+                ProcessingFailurePolicy.PROPAGATE);
+
+            transformedFile.setDomainInterfaceJobId(sourceFile.getDomainInterfaceJobId());
+            transformedFile.setRelatedInterfaceFile(sourceFile);
+            transformedFile.setBusinessUnitId(sourceFile.getBusinessUnitId());
+            transformedFile.setStatus(Status.SUCCESS);
+
+            return new CreateFileResult(transformedFile, allPayOutFile);
+        } catch (IOException e) {
+            throw new IllegalStateException("Error reading file content for TRANSFORMED interface file creation ", e);
+        }
+    }
+
+    private InterfaceFileEntity createJsonFile(PaymentCardRequestsDto cardRequests, String fileName) {
+        try {
+            byte[] json = sourceJsonFileGenerator.generate(cardRequests);
+
+            Short[] businessUnitIds = cardRequests.paymentCardRequests().stream()
+                .map(PaymentCardRequestDto::businessUnitId)
+                .toArray(Short[]::new);
+
+            InterfaceFileEntity sourceJson = interfaceFileProcessorService.ingestFile(fileName,
+                json,
+                Interface.OPAL,
+                Interface.ALLPAY_OUT,
+                Type.SOURCE_JSON,
+                cardRequests.domain(),
+                config.getContainerName(),
+                OPAL_SYSTEM_USER_ID,
+                ProcessingFailurePolicy.PROPAGATE);
+
+            sourceJson.setDomainInterfaceJobId(cardRequests.finesInterfaceJobId());
+            sourceJson.setBusinessUnitId(businessUnitIds);
+            sourceJson.setStatus(Status.SUCCESS);
+            return sourceJson;
+
+        } catch (IOException e) {
+            throw new IllegalStateException("Error reading file content for SOURCE_JSON interface file creation ", e);
+        }
+    }
+
+    private int getNextSequenceNumber(String fileName) {
+        try {
+            log.info("Extracting next ALLPAY_OUT file sequence number from file name: {}", fileName);
+            String suffix = fileName.split("\\.")[1];
+            return Integer.parseInt(suffix) + 1;
+        } catch (Exception e) {
+            String msg = String.format("ALLPAY_OUT file name in incorrect format: %s", fileName);
+            log.error(msg, e);
+            throw new IllegalStateException(msg, e);
+        }
+    }
+
+    private boolean checkForDuplicates(PaymentCardRequestsDto req) {
+        return repository.existsByOpalDomainAndDomainInterfaceJobId(req.domain(), req.finesInterfaceJobId());
+    }
+
+    private void uploadFileToBais(String fileName, byte[] file) {
+        baisSftpClient.uploadFile(config.getSftpUsername(), fileName, file);
+    }
+
+    private void logPdpl(InterfaceFileEntity transformedFile, PaymentCardRequestsDto cardRequests) {
+        pdplLoggingService.logPdpl(transformedFile.getInterfaceFileId(), transformedFile.getCreatedBy(),  cardRequests);
+    }
+
+    private record CreateFileResult(InterfaceFileEntity interfaceFile, byte[] rawFile){}
+}

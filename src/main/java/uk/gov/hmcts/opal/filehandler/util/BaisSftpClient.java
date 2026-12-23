@@ -5,6 +5,10 @@ import java.util.Arrays;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.apache.sshd.sftp.client.SftpClient.DirEntry;
+import org.springframework.integration.file.FileHeaders;
+import org.springframework.integration.file.support.FileExistsMode;
+import org.springframework.integration.support.MessageBuilder;
+import org.springframework.messaging.Message;
 import org.springframework.stereotype.Component;
 import uk.gov.hmcts.opal.filehandler.exception.BaisSftpFileDownloadException;
 
@@ -36,6 +40,14 @@ public class BaisSftpClient {
 
     public boolean deleteFile(String username, String fileName) {
         return sessionFactory.connect(username).remove(fileName);
+    }
+
+    public void uploadFile(String username, String fileName, byte[] file) {
+        Message<byte[]> message = MessageBuilder
+            .withPayload(file)
+            .setHeader(FileHeaders.FILENAME, fileName)
+            .build();
+        sessionFactory.connect(username).send(message, FileExistsMode.REPLACE_IF_MODIFIED);
     }
 
 }
