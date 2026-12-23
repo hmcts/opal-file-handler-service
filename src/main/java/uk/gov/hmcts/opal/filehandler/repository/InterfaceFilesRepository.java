@@ -30,7 +30,6 @@ public interface InterfaceFilesRepository extends JpaRepository<InterfaceFileEnt
         String checksum,
         Status status);
 
-
     Optional<InterfaceFileEntity> findByRelatedInterfaceFileInterfaceFileIdAndTypeAndFileNameAndChecksumAndStatusIn(
         Long relatedInterfaceFileId,
         Type type,
