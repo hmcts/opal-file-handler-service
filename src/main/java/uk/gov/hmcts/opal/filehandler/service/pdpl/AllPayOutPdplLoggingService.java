@@ -19,9 +19,9 @@ public class AllPayOutPdplLoggingService {
     public void logPdpl(Long interfaceFileId, Long creatorId, PaymentCardRequestsDto cardRequests) {
 
         List<ParticipantIdentifier> debtors = cardRequests.paymentCardRequests().stream()
-            .map(cardRequest -> new ParticipantIdentifier(cardRequest.nameOnCard(),
+            .map(cardRequest -> new ParticipantIdentifier(cardRequest.debtorPartyId().toString(),
                 cardRequest.debtorAssociationType() == "Defendant"
-                    ? PdplIdentifierType.DEFENDANT : PdplIdentifierType.PARENT_GUARDIAN))
+                    ? PdplIdentifierType.DEFENDANT_PARTY_ID : PdplIdentifierType.PARENT_GUARDIAN_PARTY_ID))
             .toList();
 
         commonPdplLoggingService.logPdpl(interfaceFileId, creatorId, BUSINESS_IDENTIFIER, debtors);

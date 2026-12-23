@@ -37,6 +37,7 @@ public class AllPayOutPdplLoggingServiceTest {
             .businessUnitId((short)10)
             .allpayClientCode("AP11")
             .accountNumber("123456789")
+            .debtorPartyId(800)
             .debtorTitleInitials("Mrs T")
             .debtorAssociationType("Defendant")
             .debtorName("Smith")
@@ -49,6 +50,7 @@ public class AllPayOutPdplLoggingServiceTest {
             .businessUnitId((short)20)
             .allpayClientCode("AP22")
             .accountNumber("223456789")
+            .debtorPartyId(900)
             .debtorTitleInitials("Mr R")
             .debtorName("Johnson")
             .debtorAssociationType("Parent/Guardian")
@@ -72,9 +74,9 @@ public class AllPayOutPdplLoggingServiceTest {
             participantIdentCaptor.capture());
         List<ParticipantIdentifier> participantIdentifiers = participantIdentCaptor.getValue();
         assertThat(participantIdentifiers).hasSize(2);
-        assertThat(participantIdentifiers.getFirst().getType()).isEqualTo(PdplIdentifierType.DEFENDANT);
-        assertThat(participantIdentifiers.getFirst().getIdentifier()).isEqualTo("Mrs T Smith");
-        assertThat(participantIdentifiers.getLast().getType()).isEqualTo(PdplIdentifierType.PARENT_GUARDIAN);
-        assertThat(participantIdentifiers.getLast().getIdentifier()).isEqualTo("Mr R Johnson");
+        assertThat(participantIdentifiers.getFirst().getType()).isEqualTo(PdplIdentifierType.DEFENDANT_PARTY_ID);
+        assertThat(participantIdentifiers.getFirst().getIdentifier()).isEqualTo("800");
+        assertThat(participantIdentifiers.getLast().getType()).isEqualTo(PdplIdentifierType.PARENT_GUARDIAN_PARTY_ID);
+        assertThat(participantIdentifiers.getLast().getIdentifier()).isEqualTo("900");
     }
 }

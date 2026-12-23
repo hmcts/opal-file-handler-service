@@ -9,8 +9,8 @@ import uk.gov.hmcts.opal.logging.integration.dto.IdentifierType;
 public enum PdplIdentifierType implements IdentifierType {
     OPAL_USER_ID,
     FILE_HANDLER_INTERFACE_FILE,
-    DEFENDANT,
-    PARENT_GUARDIAN("PARENT/GUARDIAN");
+    DEFENDANT_PARTY_ID,
+    PARENT_GUARDIAN_PARTY_ID("PARENT/GUARDIAN_PARTY_ID");
 
     private String friendlyName;
 
