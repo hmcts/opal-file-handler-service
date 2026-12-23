@@ -50,8 +50,10 @@ function githubApi(endpoint, method = 'GET', body) {
 
 if (require.main === module) {
   const paths = changedMasterMigrations();
-  // Reconcile before failing, and before the duplicate checker can fail or rename files.
-  reconcileComment(githubApi, process.env.GITHUB_REPOSITORY, process.env.PR_NUMBER, paths);
+  // Merge groups have no PR to comment on; still validate their combined migrations.
+  if (process.env.PR_NUMBER) {
+    reconcileComment(githubApi, process.env.GITHUB_REPOSITORY, process.env.PR_NUMBER, paths);
+  }
   if (paths.length) {
     console.error('Existing master Flyway migrations must remain unchanged:\n' + paths.join('\n'));
     process.exitCode = 1;

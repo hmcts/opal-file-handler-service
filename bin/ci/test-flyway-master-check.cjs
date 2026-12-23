@@ -85,3 +85,19 @@ test('CLI fails on protected edits and passes after restoration', t => {
   f.write(path, 'original\n'); f.commit();
   const restored = run(); assert.equal(restored.status, 0, restored.stderr);
 });
+
+test('merge groups validate migrations without calling the PR comment API', t => {
+  const f = fixture(t);
+  const { spawnSync } = require('node:child_process');
+  const script = join(__dirname, 'flyway-master-check.cjs');
+  const run = () => spawnSync(process.execPath, [script], {
+    cwd: f.cwd,
+    encoding: 'utf8',
+    env: { ...process.env, PR_NUMBER: '', GH_TOKEN: '', GITHUB_TOKEN: '' }
+  });
+  assert.equal(run().status, 0);
+  f.write(path, 'edited by queued change\n'); f.commit();
+  const result = run();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Existing master Flyway migrations must remain unchanged/);
+});
