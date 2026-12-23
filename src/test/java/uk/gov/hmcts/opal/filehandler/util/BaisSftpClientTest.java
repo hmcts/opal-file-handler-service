@@ -17,11 +17,15 @@ import org.apache.sshd.sftp.common.SftpConstants;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.integration.file.FileHeaders;
 import org.springframework.integration.file.remote.InputStreamCallback;
+import org.springframework.integration.file.support.FileExistsMode;
 import org.springframework.integration.sftp.session.SftpRemoteFileTemplate;
+import org.springframework.messaging.Message;
 import uk.gov.hmcts.opal.filehandler.exception.BaisSftpFileDownloadException;
 
 @ExtendWith(MockitoExtension.class)
@@ -89,6 +93,23 @@ class BaisSftpClientTest {
 
         assertThat(client.deleteFile(USERNAME, FILE_NAME)).isTrue();
         verify(sessionFactory).connect(USERNAME);
+    }
+
+    @Test
+    void uploadFileMakesCallCorrectly() {
+        // Act
+        client.uploadFile(USERNAME, FILE_NAME, FILE_CONTENT);
+
+        // Assert
+        ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
+        ArgumentCaptor<FileExistsMode> fileExistsCaptor = ArgumentCaptor.forClass(FileExistsMode.class);
+        verify(remoteFileTemplate).send(messageCaptor.capture(), fileExistsCaptor.capture());
+
+        Message message = messageCaptor.getValue();
+        assertThat(message.getPayload()).isSameAs(FILE_CONTENT);
+        assertThat(message.getHeaders().containsKey(FileHeaders.FILENAME)).isTrue();
+        assertThat(message.getHeaders().get(FileHeaders.FILENAME)).isEqualTo(FILE_NAME);
+        assertThat(fileExistsCaptor.getValue()).isEqualTo(FileExistsMode.REPLACE_IF_MODIFIED);
     }
 
     private DirEntry entry(String name, int permissions) {
