@@ -62,6 +62,9 @@ public class InterfaceFileEntity {
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private Domain opalDomain;
 
+    @Column
+    private Long domainInterfaceJobId;
+
     @Column(nullable = false)
     @NotNull
     private String fileName;
@@ -105,9 +108,6 @@ public class InterfaceFileEntity {
     @Column(nullable = false)
     @NotNull
     private Long createdBy;
-
-    @Column
-    private Long domainInterfaceJobId;
 
     public boolean hasParent() {
         return relatedInterfaceFile != null;
