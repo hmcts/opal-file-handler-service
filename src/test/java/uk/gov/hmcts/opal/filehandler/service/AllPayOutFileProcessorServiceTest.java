@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -67,8 +68,6 @@ public class AllPayOutFileProcessorServiceTest {
 
     @BeforeEach
     void beforeEach() {
-        when(config.getContainerName()).thenReturn(CONTAINER_NAME);
-        when(config.getSftpUsername()).thenReturn(SFTP_USERNAME);
     }
 
     @Test
@@ -102,6 +101,9 @@ public class AllPayOutFileProcessorServiceTest {
 
         PaymentCardRequestsDto cardRequests = new PaymentCardRequestsDto(
             INTERFACE_JOB_ID, Domain.FINES, List.of(cardRequest1, cardRequest2));
+
+        when(config.getContainerName()).thenReturn(CONTAINER_NAME);
+        when(config.getSftpUsername()).thenReturn(SFTP_USERNAME);
 
         byte[] rawSourceJson = new byte[]{1,1};
         byte[] rawTransformedFile = new byte[]{2,2};
@@ -154,5 +156,51 @@ public class AllPayOutFileProcessorServiceTest {
             .logPdpl(TRANSFORMED_INTERFACE_FILE_ID, CREATOR_ID, cardRequests);
         verify(baisSftpClient, times(1))
             .uploadFile(SFTP_USERNAME, fileName, rawTransformedFile);
+    }
+
+    @Test
+    void shouldExitIfDuplicateExists() throws Exception {
+        // Arrange
+        PaymentCardRequestDto cardRequest1 = PaymentCardRequestDto.builder()
+            .businessUnitId(BUSINESS_UNIT_ID_1)
+            .allpayClientCode("AP11")
+            .accountNumber("123456789")
+            .debtorPartyId(DEBTOR_PARTY_ID_1)
+            .debtorTitleInitials("Mrs T")
+            .debtorAssociationType("Defendant")
+            .debtorName("Smith")
+            .nameOnCard("Mrs T Smith")
+            .addressLine1("123 Some Street")
+            .postcode("ST1 1ST")
+            .build();
+
+        PaymentCardRequestDto cardRequest2 = PaymentCardRequestDto.builder()
+            .businessUnitId(BUSINESS_UNIT_ID_2)
+            .allpayClientCode("AP22")
+            .accountNumber("223456789")
+            .debtorPartyId(DEBTOR_PARTY_ID_2)
+            .debtorTitleInitials("Mr R")
+            .debtorName("Johnson")
+            .debtorAssociationType("Parent/Guardian")
+            .nameOnCard("Mr R Johnson")
+            .addressLine1("223 Another Street")
+            .postcode("ST22 2ST")
+            .build();
+
+        PaymentCardRequestsDto cardRequests = new PaymentCardRequestsDto(
+            INTERFACE_JOB_ID, Domain.FINES, List.of(cardRequest1, cardRequest2));
+
+        when(repository.existsByOpalDomainAndDomainInterfaceJobId(Domain.FINES, INTERFACE_JOB_ID))
+            .thenReturn(true);
+
+        // Act
+        service.process(cardRequests);
+
+        // Assert
+        verifyNoInteractions(sourceJsonFileGenerator);
+        verifyNoInteractions(allPayOutFileGenerator);
+        verifyNoInteractions(interfaceFileProcessorService);
+        verifyNoInteractions(pdplLoggingService);
+        verifyNoInteractions(baisSftpClient);
     }
 }
