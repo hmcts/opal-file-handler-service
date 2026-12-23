@@ -1,15 +1,12 @@
 package uk.gov.hmcts.opal.filehandler.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import java.util.Arrays;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import tools.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
-import tools.jackson.databind.annotation.JsonDeserialize;
 import tools.jackson.databind.annotation.JsonNaming;
-import tools.jackson.databind.util.StdConverter;
 import uk.gov.hmcts.opal.filehandler.entity.Domain;
 
 @Data
@@ -18,8 +15,7 @@ import uk.gov.hmcts.opal.filehandler.entity.Domain;
 @JsonNaming(SnakeCaseStrategy.class)
 public class AntCsvFileProcessorQueueMessage {
 
-    @JsonProperty(value = "domain", required = true)
-    @JsonDeserialize(converter = DomainConverter.class)
+    @JsonProperty("domain")
     private Domain domain;
 
     @JsonProperty("fines_interface_job_id")
@@ -68,21 +64,5 @@ public class AntCsvFileProcessorQueueMessage {
 
         @JsonProperty("relationship")
         private String relationship;
-    }
-
-    public static class DomainConverter extends StdConverter<uk.gov.hmcts.opal.common.user.authorisation.model.Domain,
-        Domain> {
-
-        @Override
-        public Domain convert(uk.gov.hmcts.opal.common.user.authorisation.model.Domain commonDomain) {
-            if (commonDomain == null) {
-                throw new IllegalArgumentException("domain is null");
-            }
-
-            return Arrays.stream(Domain.values())
-                .filter(domain -> commonDomain.equals(domain.toCommonDomain()))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("unrecognised file handler domain: " + commonDomain));
-        }
     }
 }
