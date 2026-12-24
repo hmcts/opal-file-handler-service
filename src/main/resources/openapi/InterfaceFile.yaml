@@ -448,12 +448,14 @@ components:
         - CAPS_REPORT
         - OPAL
         - VPFPO
+        - ANT_CSV
     interfaceFileTypeEnum:
       type: string
       enum:
         - SOURCE
         - SOURCE_JSON
         - TRANSFORMED_JSON
+        - TRANSFORMED
     statusEnum:
       type: string
       enum:

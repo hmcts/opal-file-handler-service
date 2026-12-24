@@ -1,11 +1,16 @@
 package uk.gov.hmcts.opal.filehandler.entity;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import uk.gov.hmcts.opal.generated.model.DomainEnumTypes;
 
 public enum Domain {
+    @JsonAlias("fines")
     FINES,
+    @JsonAlias("confiscation")
     CONFISCATION,
+    @JsonAlias("maintenance")
     MAINTENANCE,
+    @JsonAlias("file-handler")
     FILE_HANDLER;
 
     public static Domain valueOf(DomainEnumTypes domain) {
