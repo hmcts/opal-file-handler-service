@@ -90,6 +90,7 @@ public class AntCsvFileProcessingService implements AntCsvFileProcessorQueueCons
             DateTimeFormatter.ofPattern("ddMMyyyy").format(LocalDateTime.now(clock)));
     }
 
+    @SuppressWarnings("java:S4790") // Used for checksum, not in a sensitive context
     private InterfaceFileEntity saveFile(Type type, String filename, AntCsvFileProcessorQueueMessage message,
                                          byte[] contents, InterfaceFileEntity source) {
         UUID uuid = UUID.randomUUID();
