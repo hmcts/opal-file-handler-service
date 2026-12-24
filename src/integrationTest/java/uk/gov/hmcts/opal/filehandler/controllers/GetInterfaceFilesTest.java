@@ -94,7 +94,10 @@ public class GetInterfaceFilesTest extends AbstractIntegrationTest {
                 .findAny()
                 .orElse(null);
 
-            assertThat(interfaceFiles).hasSizeGreaterThanOrEqualTo(4);
+            assertThat(interfaceFiles)
+                .extracting(InterfaceFileObjectInterfaceFile::getSource)
+                .containsOnly(InterfaceFileEnumInterfaceFile.ANT_CSV, InterfaceFileEnumInterfaceFile.VPFPO,
+                    InterfaceFileEnumInterfaceFile.BTECKOH_REPORT, InterfaceFileEnumInterfaceFile.CAPS_REPORT);
             assertAll(
                 () -> assertNotNull(failedFile),
                 () -> assertEquals(InterfaceFileEnumInterfaceFile.OPAL, failedFile.getTarget()),
@@ -441,7 +444,9 @@ public class GetInterfaceFilesTest extends AbstractIntegrationTest {
             List<InterfaceFileObjectInterfaceFile> interfaceFiles = response.getInterfaceFiles();
 
             assertThat(interfaceFiles)
-                .isNotEmpty()
+                .extracting(InterfaceFileObjectInterfaceFile::getSource)
+                .contains(InterfaceFileEnumInterfaceFile.ANT_CSV);
+            assertThat(interfaceFiles)
                 .allSatisfy(file -> {
                     assertThat(file.getSource())
                         .isNotEqualTo(InterfaceFileEnumInterfaceFile.VPFPO);
@@ -488,6 +493,10 @@ public class GetInterfaceFilesTest extends AbstractIntegrationTest {
             assertThat(interfaceFiles)
                 .extracting(InterfaceFileObjectInterfaceFile::getInterfaceFileId)
                 .containsExactlyInAnyOrder(16L, 17L, 18L, 19L, 20L);
+            assertThat(interfaceFiles)
+                .extracting(InterfaceFileObjectInterfaceFile::getSource)
+                .contains(InterfaceFileEnumInterfaceFile.VPFPO)
+                .doesNotContain(InterfaceFileEnumInterfaceFile.ANT_CSV);
             assertThat(interfaceFiles)
                 .allSatisfy(file -> assertThat(file).satisfiesAnyOf(
                     f -> assertThat(f.getSource())
