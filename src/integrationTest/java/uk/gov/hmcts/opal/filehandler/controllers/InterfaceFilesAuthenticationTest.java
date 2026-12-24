@@ -34,11 +34,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
+import org.springframework.jms.core.JmsTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 import uk.gov.hmcts.opal.filehandler.authorisation.FileHandlerPermission;
@@ -75,6 +77,9 @@ class InterfaceFilesAuthenticationTest extends AbstractControllerIntegrationTest
 
     @Autowired
     private InterfaceFilesRepository repository;
+
+    @MockitoBean(name = "pdpoJmsTemplate", enforceOverride = true)
+    private JmsTemplate pdpoJmsTemplate;
 
     private InterfaceFileEntity file;
     private String humanToken;
