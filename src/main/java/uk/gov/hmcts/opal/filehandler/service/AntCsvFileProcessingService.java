@@ -29,6 +29,8 @@ import uk.gov.hmcts.opal.filehandler.service.queue.AntCsvFileProcessorQueueConsu
 @Slf4j(topic = "opal.AntCsvFileProcessingService")
 public class AntCsvFileProcessingService implements AntCsvFileProcessorQueueConsumer {
 
+    private static final long OPAL_SYSTEM_USER_ID = -1L;
+
     @Value("${opal.file-handler-service.file-types.ant-csv.container-name}")
     private String containerName;
 
@@ -52,7 +54,7 @@ public class AntCsvFileProcessingService implements AntCsvFileProcessorQueueCons
             InterfaceFileEntity source = saveFile(Type.SOURCE_JSON, baseFilename + ".json", message,
                 objectMapper.writeValueAsBytes(message), null);
 
-            createExtract(baseFilename + ".csv", message, source);
+            createExtract(baseFilename + ".CSV", message, source);
         });
     }
 
@@ -101,6 +103,7 @@ public class AntCsvFileProcessingService implements AntCsvFileProcessorQueueCons
             .businessUnitId(new Short[]{message.getBusinessUnitId()})
             .relatedInterfaceFile(source)
             .checksum(checksum)
+            .createdBy(OPAL_SYSTEM_USER_ID)
             .createdDatetime(LocalDateTime.now(clock))
             .status(Status.SUCCESS)
             .fileName(filename)
